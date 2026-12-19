@@ -214,21 +214,12 @@ function Login({ busy, onLogin }) {
           <p>Production · Suivi Blé · Ventes · Encaissements clients</p>
         </div>
 
-        {cloudEnabled ? (
-          <form onSubmit={submit} className="login-form">
-            <label>Email<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="vous@entreprise.dz" required /></label>
-            <label>Mot de passe<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" required /></label>
-            <button className="primary wide" disabled={busy}>{busy ? <><RefreshCw className="spin" size={17} /> Connexion…</> : 'Se connecter'}</button>
-          </form>
-        ) : (
-          <div className="demo-login">
-            <div className="demo-banner"><Info size={17} /><span><strong>Mode prototype local</strong> — aucune configuration Supabase nécessaire pour tester.</span></div>
-            <button onClick={() => demoLogin('analyst')} disabled={busy}><span><UserRound size={19} /><b>Mon compte</b><small>Analyste / import et publication</small></span><ChevronRight size={18} /></button>
-            <button onClick={() => demoLogin('manager')} disabled={busy}><span><LayoutDashboard size={19} /><b>Compte manager</b><small>Consultation uniquement</small></span><ChevronRight size={18} /></button>
-          </div>
-        )}
+        <div className="demo-login">
+          <button onClick={() => demoLogin('analyst')} disabled={busy}><span><UserRound size={19} /><b>Mon compte</b><small>Analyste / import et publication</small></span><ChevronRight size={18} /></button>
+          <button onClick={() => demoLogin('manager')} disabled={busy}><span><LayoutDashboard size={19} /><b>Compte manager</b><small>Consultation uniquement</small></span><ChevronRight size={18} /></button>
+        </div>
         {error && <div className="form-error">{error}</div>}
-        <footer>{cloudEnabled ? <><Cloud size={14} /> Mode Supabase activé</> : 'Prototype v0.1 · données de démonstration locales'}</footer>
+        <footer>Prototype v0.1 · données locales</footer>
       </section>
     </main>
   );
