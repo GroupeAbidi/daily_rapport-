@@ -234,7 +234,7 @@ function Login({ busy, onLogin }) {
   );
 }
 
-function Header({ session, report, onLogout, onImport, onImportSales, onImportBalance, onApprove, onClear }) {
+function Header({ session, report, onLogout, onImport, onImportSales, onImportBalance, onApprove, onClear, onBack }) {
   const analyst = session.profile.role === 'ANALYST';
   return (
     <header className="app-header">
@@ -250,6 +250,7 @@ function Header({ session, report, onLogout, onImport, onImportSales, onImportBa
         </div>
         <button className="icon-button" onClick={onLogout} aria-label="Déconnexion"><LogOut size={18} /></button>
         {analyst && <button className="icon-button danger-button" onClick={onClear} aria-label="Effacer toutes les données" title="Effacer toutes les données"><Trash2 size={17}/></button>}
+        {onBack && <button className="tres-back-btn" onClick={onBack} title="Retour au portail"><ArrowLeft size={15}/> Portail</button>}
       </div>
       {report && <div className="header-report-state"><StatusPill status={report.status} /><span>{formatDate(report.report_date)}</span></div>}
     </header>
@@ -731,7 +732,7 @@ function BalanceImportModal({ onClose, onPublish, publishing }) {
   </section></div>;
 }
 
-function App() {
+function App({ onBack }) {
   const [session, setSession] = useState(null);
   const [reports, setReports] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
@@ -982,13 +983,13 @@ function App() {
   const selected = scopedReports.find((item) => item.id === selectedId) || scopedReports[0];
 
   if (!selected) {
-    return <div className="app-shell"><Header session={session} onLogout={logout} onImport={() => setImportOpen(true)} onImportSales={() => setSalesPdfOpen(true)} onImportBalance={() => setBalanceOpen(true)} onApprove={approveReport} onClear={clearAllData}/><main className="app-main empty-main"><FileSpreadsheet size={46}/><h2>Aucun rapport publié</h2><p>Importez le premier rapport journalier validé.</p>{session.profile.role === 'ANALYST' && <button className="primary" onClick={() => setImportOpen(true)}><Upload size={17}/> Importer</button>}</main>{importOpen && <ImportModal onClose={() => setImportOpen(false)} onPublish={publishReport} publishing={publishing}/>} {salesPdfOpen && <SalesPdfModal onClose={() => setSalesPdfOpen(false)} onPublish={publishSalesPdf} publishing={publishing}/>} {balanceOpen && <BalanceImportModal onClose={() => setBalanceOpen(false)} onPublish={publishClientBalance} publishing={publishing}/>}<Toast toast={toast} onClose={() => setToast(null)}/></div>;
+    return <div className="app-shell"><Header session={session} onLogout={logout} onImport={() => setImportOpen(true)} onImportSales={() => setSalesPdfOpen(true)} onImportBalance={() => setBalanceOpen(true)} onApprove={approveReport} onClear={clearAllData} onBack={onBack}/><main className="app-main empty-main"><FileSpreadsheet size={46}/><h2>Aucun rapport publié</h2><p>Importez le premier rapport journalier validé.</p>{session.profile.role === 'ANALYST' && <button className="primary" onClick={() => setImportOpen(true)}><Upload size={17}/> Importer</button>}</main>{importOpen && <ImportModal onClose={() => setImportOpen(false)} onPublish={publishReport} publishing={publishing}/>} {salesPdfOpen && <SalesPdfModal onClose={() => setSalesPdfOpen(false)} onPublish={publishSalesPdf} publishing={publishing}/>} {balanceOpen && <BalanceImportModal onClose={() => setBalanceOpen(false)} onPublish={publishClientBalance} publishing={publishing}/>}<Toast toast={toast} onClose={() => setToast(null)}/></div>;
   }
 
   const setReport = (report) => { setSelectedId(report.id); setView('home'); };
   return (
     <div className="app-shell">
-      <Header session={session} report={selected} onLogout={logout} onImport={() => setImportOpen(true)} onImportSales={() => setSalesPdfOpen(true)} onImportBalance={() => setBalanceOpen(true)} onApprove={approveReport} onClear={clearAllData} />
+      <Header session={session} report={selected} onLogout={logout} onImport={() => setImportOpen(true)} onImportSales={() => setSalesPdfOpen(true)} onImportBalance={() => setBalanceOpen(true)} onApprove={approveReport} onClear={clearAllData} onBack={onBack} />
       <main className="app-main" key={`${view}-${selected.id}`}>
         <ClientSlicer value={clientScope} onChange={setClientScope} />
         {view === 'home' && <HomeView report={selected} setView={setView} reports={scopedReports} onSelectReport={setReport} role={session.profile.role} onImport={() => setImportOpen(true)} />}
