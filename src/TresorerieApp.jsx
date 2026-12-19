@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle, ArrowLeft, ArrowUpRight, ArrowDownRight,
   Banknote, Building2, CalendarDays, CheckCircle2,
@@ -6,6 +6,7 @@ import {
   LayoutDashboard, LogOut, RefreshCw, Scale, ShieldCheck,
   Trash2, TrendingUp, TrendingDown, Upload, UserRound, Wallet, X, Zap,
 } from 'lucide-react';
+import { cloudEnabled, loadTreasuryReports, upsertTreasuryReport, deleteTreasuryReports } from './lib/supabaseTreasury.js';
 import {
   Area, AreaChart, Bar, BarChart, CartesianGrid, Cell,
   Legend, Pie, PieChart, ReferenceLine, ResponsiveContainer,
@@ -827,13 +828,23 @@ function assignColor(key, colorMap) {
 
 function parseDateLabel(reportDate) {
   if (!reportDate) return '??/??';
-  // ISO: 2026-12-13 → 13/12
   if (/^\d{4}-\d{2}-\d{2}/.test(reportDate)) {
     const [, m, d] = reportDate.slice(0, 10).split('-');
     return `${d}/${m}`;
   }
-  // DD/MM/YYYY or DD/MM → first 5 chars
   return reportDate.slice(0, 5);
+}
+
+function toIsoDate(reportDate) {
+  if (!reportDate) return null;
+  if (/^\d{4}-\d{2}-\d{2}/.test(reportDate)) return reportDate.slice(0, 10);
+  const parts = reportDate.split('/');
+  if (parts.length >= 3) return `${parts[2]}-${parts[1]}-${parts[0]}`;
+  if (parts.length === 2) {
+    const y = new Date().getFullYear();
+    return `${y}-${parts[1]}-${parts[0]}`;
+  }
+  return null;
 }
 
 function mergeImportedJson(json, entitiesMap, trendsMap, colorsMap) {
@@ -1227,19 +1238,49 @@ function TresDashboard({ session, onLogout, onBack }) {
   const [importToast, setImportToast] = useState(null);
   const importRef = useRef();
 
+  const [cloudLoading, setCloudLoading] = useState(false);
   const isAnalyst = session.role === 'ANALYST';
+
+  // Load from Supabase on mount
+  useEffect(() => {
+    if (!cloudEnabled) return;
+    setCloudLoading(true);
+    loadTreasuryReports().then(rows => {
+      if (!rows.length) { setCloudLoading(false); return; }
+      const newEnt = {};
+      const newTrn = {};
+      const newCol = {};
+      for (const r of rows) {
+        const dateLabel = r.report_date;
+        if (!newEnt[r.key] || r.report_date_iso > (newEnt[r.key]._iso || '')) {
+          newEnt[r.key] = { ...r, _iso: r.report_date_iso };
+        }
+        if (!newTrn[r.key]) newTrn[r.key] = [];
+        const existing = newTrn[r.key].find(p => p.date === dateLabel);
+        if (!existing) {
+          newTrn[r.key].push({ date: dateLabel, total: r.solde_final, recettes: r.total_recette, depenses: r.total_depense });
+        }
+        if (!newCol[r.key]) newCol[r.key] = assignColor(r.key, newCol);
+      }
+      Object.values(newTrn).forEach(arr => arr.sort((a, b) => a.date.localeCompare(b.date)));
+      Object.values(newEnt).forEach(e => delete e._iso);
+      setEntitiesMap(prev => ({ ...prev, ...newEnt }));
+      setTrendsMap(prev => ({ ...prev, ...newTrn }));
+      setColorsMap(prev => ({ ...prev, ...newCol }));
+      setCloudLoading(false);
+    }).catch(() => setCloudLoading(false));
+  }, []);
 
   const handleResetAll = () => {
     if (!window.confirm('Supprimer toutes les données ? Cette action est irréversible.')) return;
     [LS_ENTITIES, LS_TRENDS, LS_COLORS, LS_LAST_DATE, LS_CAISSES].forEach(k => localStorage.removeItem(k));
-    const map = {};
-    SAMPLE_REPORT.entities.forEach(e => { map[e.key] = { ...e, report_date: SAMPLE_REPORT.report_date }; });
     setEntitiesMap({});
     setTrendsMap({});
     setColorsMap({});
     setCaissesReports([]);
     setSelectedEntityKey(null);
     setSelectedDate(null);
+    if (cloudEnabled) deleteTreasuryReports().catch(() => {});
   };
 
   // Persist on change
@@ -1348,6 +1389,20 @@ function TresDashboard({ session, onLogout, onBack }) {
     setTrendsMap(newTrn);
     setColorsMap(newCol);
     setCaissesReports(newCaisses);
+
+    // Sync imported entities to Supabase
+    if (cloudEnabled) {
+      for (const file of files) {
+        try {
+          const text = await file.text();
+          const json = JSON.parse(text);
+          if (json.schema === 'treasury-v1' && json.key) {
+            const iso = toIsoDate(json.report_date);
+            if (iso) upsertTreasuryReport(json, iso).catch(() => {});
+          }
+        } catch {}
+      }
+    }
 
     const parts = [];
     if (added)       parts.push(`${added} nouvelle${added > 1 ? 's' : ''} société${added > 1 ? 's' : ''}`);

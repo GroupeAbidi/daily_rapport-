@@ -81,6 +81,55 @@ on public.daily_reports for delete
 to authenticated
 using (public.is_analyst());
 
+-- ── Treasury reports ─────────────────────────────────────────────────────────
+
+create table if not exists public.treasury_reports (
+  id uuid primary key default gen_random_uuid(),
+  report_date date not null,
+  entity_key text not null,
+  entity_name text not null default '',
+  solde_initial numeric not null default 0,
+  total_recette numeric not null default 0,
+  total_depense numeric not null default 0,
+  solde_final numeric not null default 0,
+  balance numeric not null default 0,
+  comptes jsonb not null default '[]'::jsonb,
+  created_by uuid references auth.users(id),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique(report_date, entity_key)
+);
+
+create index if not exists treasury_reports_date_idx
+  on public.treasury_reports(report_date desc);
+
+alter table public.treasury_reports enable row level security;
+
+drop policy if exists "treasury_read" on public.treasury_reports;
+create policy "treasury_read"
+on public.treasury_reports for select
+to authenticated
+using (true);
+
+drop policy if exists "treasury_insert" on public.treasury_reports;
+create policy "treasury_insert"
+on public.treasury_reports for insert
+to authenticated
+with check (true);
+
+drop policy if exists "treasury_update" on public.treasury_reports;
+create policy "treasury_update"
+on public.treasury_reports for update
+to authenticated
+using (true)
+with check (true);
+
+drop policy if exists "treasury_delete" on public.treasury_reports;
+create policy "treasury_delete"
+on public.treasury_reports for delete
+to authenticated
+using (public.is_analyst());
+
 -- AFTER creating the two users in Supabase Authentication > Users,
 -- replace the email addresses below and execute these statements.
 --
