@@ -202,31 +202,57 @@ function Login({ busy, onLogin }) {
 
   return (
     <main className="login-page">
-      <div className="login-glow one" />
-      <div className="login-glow two" />
-      <section className="login-card">
-        <Brand />
-        <div className="login-title">
-          <span><ShieldCheck size={17} /> Accès sécurisé</span>
-          <h1>Rapport journalier Minoterie</h1>
-          <p>Production · Suivi Blé · Ventes · Encaissements clients</p>
-        </div>
+      <div className="lp-orb lp-orb-1" />
+      <div className="lp-orb lp-orb-2" />
+      <div className="lp-orb lp-orb-3" />
 
-        {cloudEnabled ? (
-          <form onSubmit={submit} className="login-form">
-            <label>Email<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="vous@entreprise.dz" required /></label>
-            <label>Mot de passe<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" required /></label>
-            <button className="primary wide" disabled={busy}>{busy ? <><RefreshCw className="spin" size={17} /> Connexion…</> : 'Se connecter'}</button>
-          </form>
-        ) : (
-          <div className="demo-login">
-            <button onClick={() => demoLogin('analyst')} disabled={busy}><span><UserRound size={19} /><b>Mon compte</b><small>Analyste / import et publication</small></span><ChevronRight size={18} /></button>
-            <button onClick={() => demoLogin('manager')} disabled={busy}><span><LayoutDashboard size={19} /><b>Compte manager</b><small>Consultation uniquement</small></span><ChevronRight size={18} /></button>
+      <div className="lp-brand-panel">
+        <div className="lp-brand-inner">
+          <div className="lp-logo-wrap">
+            <img src={`${import.meta.env.BASE_URL}abidi-logo.png`} alt="Groupe ABIDI" className="lp-logo" onError={e => e.target.style.display='none'} />
           </div>
-        )}
-        {error && <div className="form-error">{error}</div>}
-        <footer>{cloudEnabled ? 'Mode Supabase activé' : 'Prototype v0.1 · données locales'}</footer>
-      </section>
+          <h1 className="lp-brand-name">Groupe ABIDI</h1>
+          <p className="lp-brand-tagline">Rapport journalier Minoterie</p>
+          <div className="lp-brand-divider" />
+          <div className="lp-features">
+            <div className="lp-feature"><Factory size={14}/><span>Production quotidienne</span></div>
+            <div className="lp-feature"><Wheat size={14}/><span>Suivi blé et quota</span></div>
+            <div className="lp-feature"><PackageCheck size={14}/><span>Ventes et CA</span></div>
+            <div className="lp-feature"><ShieldCheck size={14}/><span>Accès sécurisé</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div className="lp-login-panel">
+        <section className="lp-card">
+          <div className="lp-card-eyebrow"><ShieldCheck size={15}/> Accès sécurisé</div>
+          <h2 className="lp-card-title">Connexion</h2>
+          <p className="lp-card-sub">Production · Suivi Blé · Ventes · Encaissements clients</p>
+
+          {cloudEnabled ? (
+            <form onSubmit={submit} className="login-form">
+              <label>Email<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="vous@entreprise.dz" required /></label>
+              <label>Mot de passe<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" required /></label>
+              <button className="primary wide" disabled={busy}>{busy ? <><RefreshCw className="spin" size={17} /> Connexion…</> : 'Se connecter'}</button>
+            </form>
+          ) : (
+            <div className="lp-role-list">
+              <button className="lp-role-btn" onClick={() => demoLogin('analyst')} disabled={busy}>
+                <div className="lp-role-icon lp-role-icon-analyst"><UserRound size={22}/></div>
+                <div className="lp-role-text"><strong>Mon compte</strong><span>Analyste / import et publication</span></div>
+                <ChevronRight size={16} className="lp-role-arrow"/>
+              </button>
+              <button className="lp-role-btn lp-role-btn-manager" onClick={() => demoLogin('manager')} disabled={busy}>
+                <div className="lp-role-icon lp-role-icon-manager"><LayoutDashboard size={22}/></div>
+                <div className="lp-role-text"><strong>Manager</strong><span>Consultation uniquement</span></div>
+                <ChevronRight size={16} className="lp-role-arrow"/>
+              </button>
+            </div>
+          )}
+          {error && <div className="form-error">{error}</div>}
+          <div className="lp-card-footer">{cloudEnabled ? 'Mode Supabase activé' : 'Prototype v0.1 · données locales'}</div>
+        </section>
+      </div>
     </main>
   );
 }
