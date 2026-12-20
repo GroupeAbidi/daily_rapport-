@@ -1,8 +1,10 @@
-import React, { Component, useState } from 'react';
+import React, { Component, useEffect, useState } from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App.jsx';
 import TresorerieApp from './TresorerieApp.jsx';
 import Portal from './Portal.jsx';
+import { cloudEnabled, cloudSignIn, cloudLoadSession, cloudSignOut } from './lib/supabase.js';
+import { loadLocalSession, saveLocalSession } from './lib/localStore.js';
 import './styles.css';
 
 class ErrorBoundary extends Component {
@@ -19,12 +21,51 @@ class ErrorBoundary extends Component {
 }
 
 function Root() {
+  const [session, setSession] = useState(null);
   const [module, setModule] = useState(null);
+  const [busy, setBusy] = useState(true);
 
-  if (!module) return <Portal onSelect={setModule} />;
+  useEffect(() => {
+    (async () => {
+      try {
+        let saved = null;
+        if (cloudEnabled) {
+          try { saved = await cloudLoadSession(); } catch { saved = null; }
+        } else {
+          saved = loadLocalSession();
+        }
+        setSession(saved);
+      } catch {} finally { setBusy(false); }
+    })();
+  }, []);
+
+  const login = async (email, password) => {
+    const next = await cloudSignIn(email, password);
+    setSession(next);
+    saveLocalSession(next);
+  };
+
+  const logout = async () => {
+    if (cloudEnabled) try { await cloudSignOut(); } catch {}
+    saveLocalSession(null);
+    setSession(null);
+    setModule(null);
+  };
+
+  if (busy) return <div className="loading-screen"><span>Chargement…</span></div>;
+
+  if (!session) return <Portal onSelect={setModule} session={null} onLogin={login} onLogout={logout} />;
+
+  if (!module) return <Portal onSelect={setModule} session={session} onLogin={login} onLogout={logout} />;
+
+  const appSession = session;
+  const tresSession = { email: session.profile.email, full_name: session.profile.full_name, role: session.profile.role };
+
   return (
     <ErrorBoundary onReset={() => setModule(null)}>
-      {module === 'tresorerie' ? <TresorerieApp onBack={() => setModule(null)} /> : <App onBack={() => setModule(null)} />}
+      {module === 'tresorerie'
+        ? <TresorerieApp onBack={() => setModule(null)} session={tresSession} onLogout={logout} />
+        : <App onBack={() => setModule(null)} session={appSession} onLogout={logout} />}
     </ErrorBoundary>
   );
 }

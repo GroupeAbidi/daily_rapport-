@@ -49,16 +49,13 @@ import { Brand, StatusPill, SummaryCards } from './components.jsx';
 import { parseValidatedFile, validateImportedReport } from './lib/importer.js';
 import { parseSalesPdf } from './lib/pdfSalesImporter.js';
 import { parseClientBalance } from './lib/balanceImporter.js';
-import { loadLocalReports, loadLocalSession, saveLocalReports, saveLocalSession } from './lib/localStore.js';
+import { loadLocalReports, saveLocalReports } from './lib/localStore.js';
 import {
   cloudEnabled,
   cloudLoadReports,
-  cloudLoadSession,
   cloudClearReports,
   cloudApproveReport,
   cloudSaveDraft,
-  cloudSignIn,
-  cloudSignOut,
 } from './lib/supabase.js';
 import {
   formatDate,
@@ -755,12 +752,12 @@ function BalanceImportModal({ onClose, onPublish, publishing }) {
   </section></div>;
 }
 
-function App({ onBack }) {
-  const [session, setSession] = useState(null);
+function App({ onBack, session: initialSession, onLogout: rootLogout }) {
+  const [session, setSession] = useState(initialSession || null);
   const [reports, setReports] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [view, setView] = useState('home');
-  const [busy, setBusy] = useState(true);
+  const [busy, setBusy] = useState(!!initialSession);
   const [importOpen, setImportOpen] = useState(false);
   const [salesPdfOpen, setSalesPdfOpen] = useState(false);
   const [balanceOpen, setBalanceOpen] = useState(false);
@@ -781,43 +778,15 @@ function App({ onBack }) {
   };
 
   useEffect(() => {
+    if (!session) { setBusy(false); return; }
     (async () => {
-      try {
-        let savedSession = null;
-        if (cloudEnabled) {
-          try { savedSession = await cloudLoadSession(); } catch { savedSession = null; }
-        } else {
-          savedSession = loadLocalSession();
-        }
-        setSession(savedSession);
-        if (savedSession) {
-          try { await refreshReports(); } catch {}
-        }
-      } catch (err) {
-        console.error('Init error:', err);
-      } finally {
-        setBusy(false);
-      }
+      try { await refreshReports(); } catch {}
+      finally { setBusy(false); }
     })();
   }, []);
 
-  const login = async (email, password, demoProfile) => {
-    setBusy(true);
-    try {
-      const next = demoProfile
-        ? { user: { id: `demo-${demoProfile.role.toLowerCase()}`, email: demoProfile.email }, profile: { email: demoProfile.email, full_name: demoProfile.full_name, role: demoProfile.role } }
-        : await cloudSignIn(email, password);
-      setSession(next);
-      saveLocalSession(next);
-      await refreshReports();
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const logout = async () => {
-    if (cloudEnabled) await cloudSignOut();
-    else saveLocalSession(null);
+    if (rootLogout) { rootLogout(); return; }
     setSession(null);
     setReports([]);
     setSelectedId(null);
@@ -1005,7 +974,7 @@ function App({ onBack }) {
   };
 
   if (busy && !session) return <div className="loading-screen"><RefreshCw size={28} className="spin"/><span>Chargement…</span></div>;
-  if (!session) return <><Login busy={busy} onLogin={login}/><Toast toast={toast} onClose={() => setToast(null)}/></>;
+  if (!session) { if (onBack) onBack(); return null; }
 
   const roleReports = session.profile.role === 'MANAGER' ? reports.filter((r) => r.status === 'PUBLISHED') : reports;
   const visibleReports = keepLatestReportPerDay(roleReports);

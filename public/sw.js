@@ -1,4 +1,4 @@
-const CACHE = 'abidi-minoterie-daily-v3';
+const CACHE = 'abidi-minoterie-daily-v4';
 const BASE = '/daily_rapport-/';
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll([BASE, `${BASE}manifest.webmanifest`, `${BASE}abidi-logo.png`])));

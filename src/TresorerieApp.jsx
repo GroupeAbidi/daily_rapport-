@@ -1467,17 +1467,24 @@ function TresDashboard({ session, onLogout, onBack }) {
 
 // ── Root ─────────────────────────────────────────────────────────────────────
 
-export default function TresorerieApp({ onBack }) {
-  const [session, setSession] = useState(null);
+export default function TresorerieApp({ onBack, session: externalSession, onLogout }) {
+  const [localSession, setLocalSession] = useState(null);
   const [busy, setBusy] = useState(false);
+
+  const session = externalSession || localSession;
 
   const login = async (account) => {
     setBusy(true);
     await new Promise((r) => setTimeout(r, 300));
-    setSession(account);
+    setLocalSession(account);
     setBusy(false);
   };
 
+  const handleLogout = () => {
+    if (onLogout) { onLogout(); return; }
+    setLocalSession(null);
+  };
+
   if (!session) return <TresLogin busy={busy} onLogin={login} onBack={onBack} />;
-  return <TresDashboard session={session} onLogout={() => setSession(null)} onBack={onBack} />;
+  return <TresDashboard session={session} onLogout={handleLogout} onBack={onBack} />;
 }

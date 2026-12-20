@@ -454,6 +454,12 @@ td { color: #4b423d; }
 .portal-app-copy strong { display: block; font-size: 14px; }
 .portal-app-copy small { display: block; margin-top: 4px; color: #b4a79f; font-size: 10px; line-height: 1.5; }
 .portal-chevron { flex: 0 0 auto; color: #7a6e68; }
+.portal-user { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; padding: 12px 14px; border-radius: 12px; background: rgba(255,255,255,.06); }
+.portal-user-info { display: flex; align-items: center; gap: 10px; color: #ded3cb; }
+.portal-user-info strong { display: block; font-size: 12px; }
+.portal-user-info small { display: block; font-size: 9px; color: #9a8c7e; }
+.portal-logout-btn { display: flex; align-items: center; gap: 5px; padding: 6px 12px; border: 1px solid rgba(255,255,255,.12); border-radius: 8px; background: none; color: #c9a08a; font-size: 10px; font-weight: 700; cursor: pointer; }
+.portal-logout-btn:hover { background: rgba(255,255,255,.08); color: #fff; }
 .portal-footer { margin-top: 26px; text-align: center; color: #6e635d; font-size: 9px; }
 
 /* ── Trésorerie empty state ── */
