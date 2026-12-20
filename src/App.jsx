@@ -757,11 +757,18 @@ function App({ onBack }) {
   useEffect(() => {
     (async () => {
       try {
-        const savedSession = cloudEnabled ? await cloudLoadSession() : loadLocalSession();
+        let savedSession = null;
+        if (cloudEnabled) {
+          try { savedSession = await cloudLoadSession(); } catch { savedSession = null; }
+        } else {
+          savedSession = loadLocalSession();
+        }
         setSession(savedSession);
-        if (savedSession) await refreshReports();
+        if (savedSession) {
+          try { await refreshReports(); } catch {}
+        }
       } catch (err) {
-        notify(err.message || 'Erreur de chargement.', 'error');
+        console.error('Init error:', err);
       } finally {
         setBusy(false);
       }
