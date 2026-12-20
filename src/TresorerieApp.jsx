@@ -4,7 +4,7 @@ import {
   Banknote, Building2, CalendarDays, CheckCircle2,
   ChevronRight, Clock, Eye, EyeOff, Factory, Info, Landmark,
   LayoutDashboard, LogOut, RefreshCw, Scale, ShieldCheck,
-  Trash2, TrendingUp, TrendingDown, Upload, UserRound, Wallet, X, Zap,
+  Trash2, TrendingUp, TrendingDown, Upload, UserRound, Wallet, X, Zap, ZoomIn, ZoomOut,
 } from 'lucide-react';
 import { cloudEnabled, loadTreasuryReports, upsertTreasuryReport, deleteTreasuryReports } from './lib/supabaseTreasury.js';
 import {
@@ -872,6 +872,7 @@ function TresDashboard({ session, onLogout, onBack }) {
   const importRef = useRef();
 
   const [cloudLoading, setCloudLoading] = useState(false);
+  const [scatterZoom, setScatterZoom] = useState(1);
   const isAnalyst = session.role === 'ANALYST';
 
   // Load from Supabase on mount
@@ -1411,7 +1412,12 @@ function TresDashboard({ session, onLogout, onBack }) {
                           <span>Matrice d'activité</span>
                           <h2>Recettes vs Dépenses — {trendData.length} jours</h2>
                         </div>
-                        <small>par entité · DA cumulé</small>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                          <button className="icon-button" onClick={() => setScatterZoom(z => Math.min(z * 1.5, 10))} title="Zoom in"><ZoomIn size={16}/></button>
+                          <button className="icon-button" onClick={() => setScatterZoom(z => Math.max(z / 1.5, 0.5))} title="Zoom out"><ZoomOut size={16}/></button>
+                          {scatterZoom !== 1 && <button className="icon-button" onClick={() => setScatterZoom(1)} title="Reset" style={{ fontSize: 9 }}>1:1</button>}
+                          <small style={{ marginLeft: 4 }}>par entité · DA cumulé</small>
+                        </div>
                       </header>
                       <div className="chart-wrap" style={{ position: 'relative' }}>
                         <div className="an-scatter-labels">
@@ -1424,8 +1430,10 @@ function TresDashboard({ session, onLogout, onBack }) {
                           <ScatterChart margin={{ top: 20, right: 20, left: -10, bottom: 10 }}>
                             <CartesianGrid stroke="#eee7df" strokeDasharray="4 4"/>
                             <XAxis type="number" dataKey="recettes" name="Recettes" axisLine={false} tickLine={false}
+                              domain={[0, maxActivity / scatterZoom]}
                               tickFormatter={fshort} tick={{ fontSize: 9, fill: '#8f847c' }} label={{ value: 'Recettes →', position: 'insideBottomRight', fontSize: 9, fill: '#8f847c', offset: -4 }}/>
                             <YAxis type="number" dataKey="depenses" name="Dépenses" axisLine={false} tickLine={false}
+                              domain={[0, maxActivity / scatterZoom]}
                               tickFormatter={fshort} tick={{ fontSize: 9, fill: '#8f847c' }} label={{ value: '↑ Dépenses', angle: -90, position: 'insideTopLeft', fontSize: 9, fill: '#8f847c', offset: 10 }}/>
                             <ZAxis range={[80, 80]}/>
                             <Tooltip cursor={{ strokeDasharray: '3 3' }}
@@ -1441,8 +1449,8 @@ function TresDashboard({ session, onLogout, onBack }) {
                                   </div>
                                 );
                               }}/>
-                            <ReferenceLine x={maxActivity / 2} stroke="#ddd" strokeDasharray="6 3" strokeWidth={1}/>
-                            <ReferenceLine y={maxActivity / 2} stroke="#ddd" strokeDasharray="6 3" strokeWidth={1}/>
+                            <ReferenceLine x={maxActivity / scatterZoom / 2} stroke="#ddd" strokeDasharray="6 3" strokeWidth={1}/>
+                            <ReferenceLine y={maxActivity / scatterZoom / 2} stroke="#ddd" strokeDasharray="6 3" strokeWidth={1}/>
                             <Scatter data={activityData} shape={(props) => {
                               const { cx, cy, payload } = props;
                               return (
