@@ -981,7 +981,7 @@ function TresDashboard({ session, onLogout, onBack }) {
   const lastDate = entities.reduce((d, e) => (!d || e.report_date > d ? e.report_date : d), null) || activeDate || '—';
 
   const selectedEntity = selectedEntityKey
-    ? entitiesMap[selectedEntityKey] || null
+    ? entities.find(e => e.key === selectedEntityKey) || entitiesMap[selectedEntityKey] || null
     : null;
 
   const handleImportFiles = async (e) => {
@@ -1170,7 +1170,7 @@ function TresDashboard({ session, onLogout, onBack }) {
                   key={e.key}
                   entity={e}
                   color={colorsMap[e.key] || C.blue}
-                  onClick={() => { if (activeDate === latestDate || !selectedDate) setSelectedEntityKey(e.key); }}
+                  onClick={() => setSelectedEntityKey(e.key)}
                 />
               ))}
             </div>
