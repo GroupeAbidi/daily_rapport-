@@ -1072,9 +1072,11 @@ function TresDashboard({ session, onLogout, onBack }) {
               <Upload size={17} /><span>Importer JSON</span>
             </button>
           )}
-          <button className="header-import tres-reset-btn" onClick={handleResetAll} title="Supprimer toutes les données">
-            <Trash2 size={16} /><span>Réinitialiser</span>
-          </button>
+          {isAnalyst && (
+            <button className="header-import tres-reset-btn" onClick={handleResetAll} title="Supprimer toutes les données">
+              <Trash2 size={16} /><span>Réinitialiser</span>
+            </button>
+          )}
           <div className="user-chip">
             <div><strong>{session.full_name}</strong><small>{isAnalyst ? 'Analyste' : 'Manager'}</small></div>
             <span>{session.full_name?.charAt(0) || 'A'}</span>
