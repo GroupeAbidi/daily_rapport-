@@ -763,11 +763,11 @@ function App({ onBack }) {
   const login = async (email, password, demoProfile) => {
     setBusy(true);
     try {
-      const next = cloudEnabled
-        ? await cloudSignIn(email, password)
-        : { user: { id: `demo-${demoProfile.role.toLowerCase()}`, email: demoProfile.email }, profile: { email: demoProfile.email, full_name: demoProfile.full_name, role: demoProfile.role } };
+      const next = demoProfile
+        ? { user: { id: `demo-${demoProfile.role.toLowerCase()}`, email: demoProfile.email }, profile: { email: demoProfile.email, full_name: demoProfile.full_name, role: demoProfile.role } }
+        : await cloudSignIn(email, password);
       setSession(next);
-      if (!cloudEnabled) saveLocalSession(next);
+      saveLocalSession(next);
       await refreshReports();
     } finally {
       setBusy(false);
