@@ -10,7 +10,9 @@ const url = cleanEnvValue(import.meta.env.VITE_SUPABASE_URL);
 const anonKey = cleanEnvValue(import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY);
 
 export const cloudEnabled = Boolean(url && anonKey);
-export const supabase = cloudEnabled ? createClient(url, anonKey) : null;
+let _supabase = null;
+try { if (cloudEnabled) _supabase = createClient(url, anonKey); } catch (e) { console.error('Supabase init failed:', e); }
+export const supabase = _supabase;
 
 const mapDbReport = (row) => ({
   ...row,
