@@ -2,8 +2,17 @@ import { supabase, cloudEnabled } from './supabase.js';
 
 export { cloudEnabled };
 
+const KEY_ALIASES = { bascul: 'bascule', '1221': null, minoterie: null };
+const NAME_ALIASES = { 'BASCUL': 'BASCULE' };
+
 function stripDateFromKey(key) {
-  return (key || '').replace(/_?\d{2}_\d{2}_\d{4}$/, '').replace(/_+$/, '');
+  const stripped = (key || '').replace(/_?\d{2}_\d{2}_\d{4}$/, '').replace(/_+$/, '');
+  if (stripped in KEY_ALIASES) return KEY_ALIASES[stripped];
+  return stripped;
+}
+function stripDateFromName(n) {
+  const stripped = (n || '').replace(/\s*\d{2}\.\d{2}\.\d{4}\s*$/, '').trim();
+  return NAME_ALIASES[stripped] || stripped;
 }
 
 export async function loadTreasuryReports() {
@@ -13,9 +22,9 @@ export async function loadTreasuryReports() {
     .select('*')
     .order('report_date', { ascending: false });
   if (error) throw error;
-  return (data || []).map(r => ({
+  return (data || []).filter(r => stripDateFromKey(r.entity_key)).map(r => ({
     key: stripDateFromKey(r.entity_key),
-    name: (r.entity_name || '').replace(/\s*\d{2}\.\d{2}\.\d{4}\s*$/, '').trim(),
+    name: stripDateFromName(r.entity_name),
     solde_initial: Number(r.solde_initial),
     total_recette: Number(r.total_recette),
     total_depense: Number(r.total_depense),

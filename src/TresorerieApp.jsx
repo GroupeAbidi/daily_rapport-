@@ -454,17 +454,24 @@ const COLOR_POOL = [
   '#5a2a7a','#2a7a4a','#7a2a5a','#4a7a2a','#2a4a7a',
 ];
 
+const KEY_ALIASES = { bascul: 'bascule', '1221': null, minoterie: null };
+const NAME_ALIASES = { 'BASCUL': 'BASCULE' };
+
 function normalizeKey(k) {
-  return (k || '').replace(/_?\d{2}_\d{2}_\d{4}$/, '').replace(/_+$/, '');
+  const stripped = (k || '').replace(/_?\d{2}_\d{2}_\d{4}$/, '').replace(/_+$/, '');
+  if (stripped in KEY_ALIASES) return KEY_ALIASES[stripped];
+  return stripped;
 }
 function normalizeName(n) {
-  return (n || '').replace(/\s*\d{2}\.\d{2}\.\d{4}\s*$/, '').trim();
+  const stripped = (n || '').replace(/\s*\d{2}\.\d{2}\.\d{4}\s*$/, '').trim();
+  return NAME_ALIASES[stripped] || stripped;
 }
 function normalizeEntityMap(map) {
   if (!map || typeof map !== 'object' || Array.isArray(map)) return map;
   const out = {};
   for (const [k, v] of Object.entries(map)) {
     const nk = normalizeKey(k);
+    if (!nk) continue;
     if (!out[nk] || (v._iso || v.report_date || '') > (out[nk]._iso || out[nk].report_date || '')) {
       out[nk] = { ...v, key: nk, name: normalizeName(v.name) };
     }
@@ -476,6 +483,7 @@ function normalizeTrendsMap(map) {
   const out = {};
   for (const [k, arr] of Object.entries(map)) {
     const nk = normalizeKey(k);
+    if (!nk) continue;
     if (!out[nk]) out[nk] = [];
     for (const pt of (arr || [])) {
       const existing = out[nk].find(p => p.date === pt.date);
@@ -488,7 +496,7 @@ function normalizeTrendsMap(map) {
 function normalizeColorsMap(map) {
   if (!map || typeof map !== 'object' || Array.isArray(map)) return map;
   const out = {};
-  for (const [k, v] of Object.entries(map)) { const nk = normalizeKey(k); if (!out[nk]) out[nk] = v; }
+  for (const [k, v] of Object.entries(map)) { const nk = normalizeKey(k); if (!nk || out[nk]) continue; out[nk] = v; }
   return out;
 }
 
@@ -538,6 +546,7 @@ function mergeImportedJson(json, entitiesMap, trendsMap, colorsMap) {
   const rawKey = json.key;
   if (!rawKey) return { error: 'Clé société manquante.' };
   const key = normalizeKey(rawKey);
+  if (!key) return { error: null, skipped: true, isNew: false };
   const name = normalizeName(json.name);
 
   const dateLabel = parseDateLabel(json.report_date);
@@ -1055,6 +1064,7 @@ function TresDashboard({ session, onLogout, onBack }) {
         }
 
         const result = mergeImportedJson(json, newEnt, newTrn, newCol);
+        if (result.skipped) continue;
         if (result.error) { errors++; continue; }
         newEnt = result.newEntities;
         newTrn = result.newTrends;
