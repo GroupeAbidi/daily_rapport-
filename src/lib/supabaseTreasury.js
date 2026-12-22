@@ -2,17 +2,38 @@ import { supabase, cloudEnabled } from './supabase.js';
 
 export { cloudEnabled };
 
-const KEY_ALIASES = { bascul: 'bascule', '1221': null, minoterie: null };
-const NAME_ALIASES = { 'BASCUL': 'BASCULE' };
+const CANONICAL = [
+  { key: 'sarl_groupe_abidi_minoterie', name: 'SARL GROUPE ABIDI MINOTERIE', aliases: ['groupe abidi', 'groupe minoterie'] },
+  { key: 'sarl_abidi_conserverie_alimentaire', name: 'SARL ABIDI - CONSERVERIE ALIMENTAIRE -', aliases: ['conserverie', 'consrverie'] },
+  { key: 'agrosati', name: 'AGROSATI', aliases: [] },
+  { key: 'minoterie_abid', name: 'MINOTERIE ABID', aliases: ['minoterie'] },
+  { key: 'transport', name: 'TRANSPORT', aliases: [] },
+  { key: 'm_g_k', name: 'M G K', aliases: ['mgk'] },
+  { key: 'bascule', name: 'BASCULE', aliases: ['bascul'] },
+  { key: 'bbh_metal', name: 'BBH METAL', aliases: [] },
+  { key: 'bbh_plast', name: 'BBH PLAST', aliases: [] },
+  { key: 'location', name: 'LOCATION', aliases: [] },
+  { key: 'grue', name: 'GRUE', aliases: [] },
+];
+const JUNK = new Set(['1221', 'rapport_caisses_manager']);
 
-function stripDateFromKey(key) {
-  const stripped = (key || '').replace(/_?\d{2}_\d{2}_\d{4}$/, '').replace(/_+$/, '');
-  if (stripped in KEY_ALIASES) return KEY_ALIASES[stripped];
-  return stripped;
+function match(rawKey, rawName) {
+  const k = (rawKey || '').replace(/_?\d{2}_\d{2}_\d{4}$/, '').replace(/_+$/, '').toLowerCase();
+  const n = (rawName || '').replace(/\s*\d{2}\.\d{2}\.\d{4}\s*$/, '').trim().toLowerCase();
+  if (JUNK.has(k)) return null;
+  for (const c of CANONICAL) {
+    if (k === c.key || c.aliases.some(a => k === a || n === a) || (n && c.name.toLowerCase() === n) || (n && n.length >= 4 && c.name.toLowerCase().startsWith(n))) return c;
+  }
+  return { key: k, name: rawName?.replace(/\s*\d{2}\.\d{2}\.\d{4}\s*$/, '').trim() || k };
 }
-function stripDateFromName(n) {
-  const stripped = (n || '').replace(/\s*\d{2}\.\d{2}\.\d{4}\s*$/, '').trim();
-  return NAME_ALIASES[stripped] || stripped;
+
+function stripDateFromKey(key, name) {
+  const m = match(key, name);
+  return m ? m.key : null;
+}
+function stripDateFromName(name, key) {
+  const m = match(key, name);
+  return m ? m.name : (name || '').replace(/\s*\d{2}\.\d{2}\.\d{4}\s*$/, '').trim();
 }
 
 export async function loadTreasuryReports() {
@@ -22,9 +43,9 @@ export async function loadTreasuryReports() {
     .select('*')
     .order('report_date', { ascending: false });
   if (error) throw error;
-  return (data || []).filter(r => stripDateFromKey(r.entity_key)).map(r => ({
-    key: stripDateFromKey(r.entity_key),
-    name: stripDateFromName(r.entity_name),
+  return (data || []).filter(r => stripDateFromKey(r.entity_key, r.entity_name)).map(r => ({
+    key: stripDateFromKey(r.entity_key, r.entity_name),
+    name: stripDateFromName(r.entity_name, r.entity_key),
     solde_initial: Number(r.solde_initial),
     total_recette: Number(r.total_recette),
     total_depense: Number(r.total_depense),

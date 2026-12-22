@@ -454,26 +454,50 @@ const COLOR_POOL = [
   '#5a2a7a','#2a7a4a','#7a2a5a','#4a7a2a','#2a4a7a',
 ];
 
-const KEY_ALIASES = { bascul: 'bascule', '1221': null, minoterie: null };
-const NAME_ALIASES = { 'BASCUL': 'BASCULE' };
+const CANONICAL_ENTITIES = [
+  { key: 'sarl_groupe_abidi_minoterie', name: 'SARL GROUPE ABIDI MINOTERIE', aliases: ['groupe abidi', 'groupe minoterie'] },
+  { key: 'sarl_abidi_conserverie_alimentaire', name: 'SARL ABIDI - CONSERVERIE ALIMENTAIRE -', aliases: ['conserverie', 'consrverie'] },
+  { key: 'agrosati', name: 'AGROSATI', aliases: [] },
+  { key: 'minoterie_abid', name: 'MINOTERIE ABID', aliases: ['minoterie'] },
+  { key: 'transport', name: 'TRANSPORT', aliases: [] },
+  { key: 'm_g_k', name: 'M G K', aliases: ['mgk'] },
+  { key: 'bascule', name: 'BASCULE', aliases: ['bascul'] },
+  { key: 'bbh_metal', name: 'BBH METAL', aliases: [] },
+  { key: 'bbh_plast', name: 'BBH PLAST', aliases: [] },
+  { key: 'location', name: 'LOCATION', aliases: [] },
+  { key: 'grue', name: 'GRUE', aliases: [] },
+];
+const JUNK_KEYS = new Set(['1221', 'rapport_caisses_manager']);
 
-function normalizeKey(k) {
-  const stripped = (k || '').replace(/_?\d{2}_\d{2}_\d{4}$/, '').replace(/_+$/, '');
-  if (stripped in KEY_ALIASES) return KEY_ALIASES[stripped];
-  return stripped;
+function matchCanonical(rawKey, rawName) {
+  const k = (rawKey || '').replace(/_?\d{2}_\d{2}_\d{4}$/, '').replace(/_+$/, '').toLowerCase();
+  const n = (rawName || '').replace(/\s*\d{2}\.\d{2}\.\d{4}\s*$/, '').trim().toLowerCase();
+  if (JUNK_KEYS.has(k)) return null;
+  for (const c of CANONICAL_ENTITIES) {
+    if (k === c.key) return c;
+    if (c.aliases.some(a => k === a || n === a)) return c;
+    if (n && c.name.toLowerCase() === n) return c;
+    if (n && n.length >= 4 && c.name.toLowerCase().startsWith(n)) return c;
+  }
+  return { key: k, name: rawName?.replace(/\s*\d{2}\.\d{2}\.\d{4}\s*$/, '').trim() || k };
 }
-function normalizeName(n) {
-  const stripped = (n || '').replace(/\s*\d{2}\.\d{2}\.\d{4}\s*$/, '').trim();
-  return NAME_ALIASES[stripped] || stripped;
+
+function normalizeKey(k, name) {
+  const m = matchCanonical(k, name);
+  return m ? m.key : null;
+}
+function normalizeName(n, key) {
+  const m = matchCanonical(key, n);
+  return m ? m.name : (n || '').replace(/\s*\d{2}\.\d{2}\.\d{4}\s*$/, '').trim();
 }
 function normalizeEntityMap(map) {
   if (!map || typeof map !== 'object' || Array.isArray(map)) return map;
   const out = {};
   for (const [k, v] of Object.entries(map)) {
-    const nk = normalizeKey(k);
+    const nk = normalizeKey(k, v.name);
     if (!nk) continue;
     if (!out[nk] || (v._iso || v.report_date || '') > (out[nk]._iso || out[nk].report_date || '')) {
-      out[nk] = { ...v, key: nk, name: normalizeName(v.name) };
+      out[nk] = { ...v, key: nk, name: normalizeName(v.name, k) };
     }
   }
   return out;
@@ -482,7 +506,7 @@ function normalizeTrendsMap(map) {
   if (!map || typeof map !== 'object' || Array.isArray(map)) return map;
   const out = {};
   for (const [k, arr] of Object.entries(map)) {
-    const nk = normalizeKey(k);
+    const nk = normalizeKey(k, '');
     if (!nk) continue;
     if (!out[nk]) out[nk] = [];
     for (const pt of (arr || [])) {
@@ -496,7 +520,7 @@ function normalizeTrendsMap(map) {
 function normalizeColorsMap(map) {
   if (!map || typeof map !== 'object' || Array.isArray(map)) return map;
   const out = {};
-  for (const [k, v] of Object.entries(map)) { const nk = normalizeKey(k); if (!nk || out[nk]) continue; out[nk] = v; }
+  for (const [k, v] of Object.entries(map)) { const nk = normalizeKey(k, ''); if (!nk || out[nk]) continue; out[nk] = v; }
   return out;
 }
 
@@ -545,9 +569,9 @@ function mergeImportedJson(json, entitiesMap, trendsMap, colorsMap) {
   if (json.schema !== 'treasury-v1') return { error: 'Format JSON invalide (schema manquant).' };
   const rawKey = json.key;
   if (!rawKey) return { error: 'Clé société manquante.' };
-  const key = normalizeKey(rawKey);
+  const key = normalizeKey(rawKey, json.name);
   if (!key) return { error: null, skipped: true, isNew: false };
-  const name = normalizeName(json.name);
+  const name = normalizeName(json.name, rawKey);
 
   const dateLabel = parseDateLabel(json.report_date);
 
@@ -1086,7 +1110,7 @@ function TresDashboard({ session, onLogout, onBack }) {
           const json = JSON.parse(text);
           if (json.schema === 'treasury-v1' && json.key) {
             const iso = toIsoDate(json.report_date);
-            const normalized = { ...json, key: normalizeKey(json.key), name: normalizeName(json.name) };
+            const normalized = { ...json, key: normalizeKey(json.key, json.name), name: normalizeName(json.name, json.key) };
             if (iso) upsertTreasuryReport(normalized, iso).catch(() => {});
           }
         } catch {}
