@@ -454,6 +454,44 @@ const COLOR_POOL = [
   '#5a2a7a','#2a7a4a','#7a2a5a','#4a7a2a','#2a4a7a',
 ];
 
+function normalizeKey(k) {
+  return (k || '').replace(/_?\d{2}_\d{2}_\d{4}$/, '').replace(/_+$/, '');
+}
+function normalizeName(n) {
+  return (n || '').replace(/\s*\d{2}\.\d{2}\.\d{4}\s*$/, '').trim();
+}
+function normalizeEntityMap(map) {
+  if (!map || typeof map !== 'object' || Array.isArray(map)) return map;
+  const out = {};
+  for (const [k, v] of Object.entries(map)) {
+    const nk = normalizeKey(k);
+    if (!out[nk] || (v._iso || v.report_date || '') > (out[nk]._iso || out[nk].report_date || '')) {
+      out[nk] = { ...v, key: nk, name: normalizeName(v.name) };
+    }
+  }
+  return out;
+}
+function normalizeTrendsMap(map) {
+  if (!map || typeof map !== 'object' || Array.isArray(map)) return map;
+  const out = {};
+  for (const [k, arr] of Object.entries(map)) {
+    const nk = normalizeKey(k);
+    if (!out[nk]) out[nk] = [];
+    for (const pt of (arr || [])) {
+      const existing = out[nk].find(p => p.date === pt.date);
+      if (existing) { existing.total += pt.total; existing.recettes += pt.recettes; existing.depenses += pt.depenses; }
+      else out[nk].push({ ...pt });
+    }
+  }
+  return out;
+}
+function normalizeColorsMap(map) {
+  if (!map || typeof map !== 'object' || Array.isArray(map)) return map;
+  const out = {};
+  for (const [k, v] of Object.entries(map)) { const nk = normalizeKey(k); if (!out[nk]) out[nk] = v; }
+  return out;
+}
+
 function loadStore(key) {
   try {
     const v = localStorage.getItem(key);
@@ -862,9 +900,9 @@ function CaisseManagerSection({ reports }) {
 // ── Dashboard ────────────────────────────────────────────────────────────────
 
 function TresDashboard({ session, onLogout, onBack }) {
-  const [entitiesMap, setEntitiesMap] = useState(() => loadStore(LS_ENTITIES, null) || {});
-  const [trendsMap, setTrendsMap] = useState(() => loadStore(LS_TRENDS, null) || {});
-  const [colorsMap, setColorsMap] = useState(() => loadStore(LS_COLORS, null) || {});
+  const [entitiesMap, setEntitiesMap] = useState(() => normalizeEntityMap(loadStore(LS_ENTITIES, null)) || {});
+  const [trendsMap, setTrendsMap] = useState(() => normalizeTrendsMap(loadStore(LS_TRENDS, null)) || {});
+  const [colorsMap, setColorsMap] = useState(() => normalizeColorsMap(loadStore(LS_COLORS, null)) || {});
   const [caissesReports, setCaissesReports] = useState(() => loadStore(LS_CAISSES) || []);
   const [selectedEntityKey, setSelectedEntityKey] = useState(null);
   const [selectedDate, setSelectedDate] = useState(null); // null = latest
@@ -902,9 +940,9 @@ function TresDashboard({ session, onLogout, onBack }) {
       }
       Object.values(newTrn).forEach(arr => arr.sort((a, b) => a.date.localeCompare(b.date)));
       Object.values(newEnt).forEach(e => delete e._iso);
-      setEntitiesMap(prev => ({ ...prev, ...newEnt }));
-      setTrendsMap(prev => ({ ...prev, ...newTrn }));
-      setColorsMap(prev => ({ ...prev, ...newCol }));
+      setEntitiesMap(newEnt);
+      setTrendsMap(newTrn);
+      setColorsMap(newCol);
       setCloudLoading(false);
     }).catch(() => setCloudLoading(false));
   }, []);
