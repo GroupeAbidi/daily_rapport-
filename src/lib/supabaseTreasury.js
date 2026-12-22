@@ -2,6 +2,10 @@ import { supabase, cloudEnabled } from './supabase.js';
 
 export { cloudEnabled };
 
+function stripDateFromKey(key) {
+  return (key || '').replace(/_?\d{2}_\d{2}_\d{4}$/, '').replace(/_+$/, '');
+}
+
 export async function loadTreasuryReports() {
   if (!supabase) return [];
   const { data, error } = await supabase
@@ -10,8 +14,8 @@ export async function loadTreasuryReports() {
     .order('report_date', { ascending: false });
   if (error) throw error;
   return (data || []).map(r => ({
-    key: r.entity_key,
-    name: r.entity_name,
+    key: stripDateFromKey(r.entity_key),
+    name: (r.entity_name || '').replace(/\s*\d{2}\.\d{2}\.\d{4}\s*$/, '').trim(),
     solde_initial: Number(r.solde_initial),
     total_recette: Number(r.total_recette),
     total_depense: Number(r.total_depense),

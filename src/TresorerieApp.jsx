@@ -891,7 +891,11 @@ function TresDashboard({ session, onLogout, onBack }) {
         }
         if (!newTrn[r.key]) newTrn[r.key] = [];
         const existing = newTrn[r.key].find(p => p.date === dateLabel);
-        if (!existing) {
+        if (existing) {
+          existing.total += r.solde_final;
+          existing.recettes += r.total_recette;
+          existing.depenses += r.total_depense;
+        } else {
           newTrn[r.key].push({ date: dateLabel, total: r.solde_final, recettes: r.total_recette, depenses: r.total_depense });
         }
         if (!newCol[r.key]) newCol[r.key] = assignColor(r.key, newCol);
