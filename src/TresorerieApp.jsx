@@ -535,14 +535,16 @@ function toIsoDate(reportDate) {
 
 function mergeImportedJson(json, entitiesMap, trendsMap, colorsMap) {
   if (json.schema !== 'treasury-v1') return { error: 'Format JSON invalide (schema manquant).' };
-  const key = json.key;
-  if (!key) return { error: 'Clé société manquante.' };
+  const rawKey = json.key;
+  if (!rawKey) return { error: 'Clé société manquante.' };
+  const key = normalizeKey(rawKey);
+  const name = normalizeName(json.name);
 
   const dateLabel = parseDateLabel(json.report_date);
 
   const newEntities = { ...entitiesMap, [key]: {
     key,
-    name: json.name,
+    name,
     solde_initial: json.solde_initial ?? 0,
     total_recette: json.total_recette ?? 0,
     total_depense: json.total_depense ?? 0,
@@ -1074,7 +1076,8 @@ function TresDashboard({ session, onLogout, onBack }) {
           const json = JSON.parse(text);
           if (json.schema === 'treasury-v1' && json.key) {
             const iso = toIsoDate(json.report_date);
-            if (iso) upsertTreasuryReport(json, iso).catch(() => {});
+            const normalized = { ...json, key: normalizeKey(json.key), name: normalizeName(json.name) };
+            if (iso) upsertTreasuryReport(normalized, iso).catch(() => {});
           }
         } catch {}
       }
