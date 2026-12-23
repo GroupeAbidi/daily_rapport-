@@ -1513,7 +1513,9 @@ function TresDashboard({ session, onLogout, onBack }) {
                               <ResponsiveContainer width="55%" height={260}>
                                 <PieChart>
                                   <Pie data={pieData} dataKey="value" nameKey="name" cx="50%" cy="50%"
-                                    innerRadius={55} outerRadius={100} paddingAngle={2} strokeWidth={0}>
+                                    innerRadius={55} outerRadius={100} paddingAngle={2} strokeWidth={0}
+                                    style={{ cursor: 'pointer' }}
+                                    onClick={(_, idx) => { const e = entities.find(ent => ent.name === pieData[idx]?.name); if (e) setSelectedEntityKey(e.key); }}>
                                     {pieData.map((_, i) => <Cell key={i} fill={DONUT_COLORS[i % DONUT_COLORS.length]}/>)}
                                   </Pie>
                                   <Tooltip formatter={(v) => fnum(v) + ' DA'}/>
@@ -1523,7 +1525,10 @@ function TresDashboard({ session, onLogout, onBack }) {
                                 {pieData.map((d, i) => {
                                   const pct = totalSoldeAll > 0 ? ((d.value / totalSoldeAll) * 100).toFixed(1) : '0';
                                   return (
-                                    <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 3 }}>
+                                    <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 3, cursor: 'pointer', borderRadius: 4, padding: '2px 4px' }}
+                                      onClick={() => { const e = entities.find(ent => ent.name === d.name); if (e) setSelectedEntityKey(e.key); }}
+                                      onMouseEnter={ev => ev.currentTarget.style.background = '#f5f0eb'}
+                                      onMouseLeave={ev => ev.currentTarget.style.background = 'transparent'}>
                                       <span style={{ width: 10, height: 10, borderRadius: '50%', background: DONUT_COLORS[i % DONUT_COLORS.length], flexShrink: 0 }}/>
                                       <span style={{ color: '#5a524a', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.name}</span>
                                       <span style={{ fontWeight: 600, color: '#3a3228', whiteSpace: 'nowrap' }}>{pct}%</span>
