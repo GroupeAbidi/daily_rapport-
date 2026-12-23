@@ -1491,43 +1491,44 @@ function TresDashboard({ session, onLogout, onBack }) {
 
                   {/* ── 2. ROW: Jours de trésorerie + Matrice d'activité ── */}
                   <div className="an-charts-row">
-                    {/* Jours de trésorerie par entité — THE decision chart */}
+                    {/* Soldes et flux par entité */}
                     <article className="panel chart-panel">
                       <header className="panel-header">
                         <div>
-                          <span>Autonomie financière</span>
-                          <h2>Jours de trésorerie par entité</h2>
+                          <span>Vue financière</span>
+                          <h2>Soldes et flux par entité</h2>
                         </div>
-                        <small>au rythme actuel de dépenses</small>
+                        <small>solde final · recettes · dépenses</small>
                       </header>
                       <div className="chart-wrap">
-                        <div className="an-jours-wrap">
-                          {joursData.map((e, i) => (
-                            <div key={i} className="an-jours-row">
-                              <span className="an-jours-name">{e.name}</span>
-                              <div className="an-jours-track">
-                                {e.inactive ? (
-                                  <div className="an-jours-inactive">Aucune dépense enregistrée</div>
-                                ) : (
-                                  <>
-                                    <div className="an-jours-bar" style={{
-                                      width: `${Math.min((e.jours / 180) * 100, 100)}%`,
-                                      background: e.fill,
-                                    }} />
-                                    <span className="an-jours-val" style={{ color: e.fill }}>
-                                      {e.jours > 180 ? '>180j' : `${e.jours}j`}
-                                    </span>
-                                  </>
-                                )}
-                              </div>
-                            </div>
-                          ))}
-                          <div className="an-jours-legend">
-                            <span style={{ color: C.green }}>■ &gt;90j — Sûr</span>
-                            <span style={{ color: C.gold }}>■ 30–90j — Surveiller</span>
-                            <span style={{ color: C.red }}>■ &lt;30j — Critique</span>
-                          </div>
-                        </div>
+                        {(() => {
+                          const barData = entities
+                            .filter(e => e.solde_final || e.total_recette || e.total_depense)
+                            .map(e => ({
+                              name: (e.name || '').length > 12 ? (e.name || '').slice(0, 11) + '…' : (e.name || ''),
+                              fullName: e.name || '',
+                              solde: e.solde_final || 0,
+                              recettes: e.total_recette || 0,
+                              depenses: e.total_depense || 0,
+                            }))
+                            .sort((a, b) => b.solde - a.solde);
+                          return barData.length > 0 ? (
+                            <ResponsiveContainer width="100%" height={Math.max(260, barData.length * 36 + 40)}>
+                              <BarChart data={barData} layout="vertical" margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
+                                <CartesianGrid stroke="#eee7df" strokeDasharray="4 4" horizontal={false}/>
+                                <XAxis type="number" tickFormatter={fshort} tick={{ fontSize: 9, fill: '#8f847c' }} axisLine={false} tickLine={false}/>
+                                <YAxis type="category" dataKey="name" width={100} tick={{ fontSize: 10, fill: '#5a524a' }} axisLine={false} tickLine={false}/>
+                                <Tooltip formatter={(v) => fnum(v) + ' DA'} labelFormatter={(l, payload) => payload?.[0]?.payload?.fullName || l}/>
+                                <Bar dataKey="solde" name="Solde Final" fill="#2d5f4a" radius={[0, 3, 3, 0]} barSize={10}/>
+                                <Bar dataKey="recettes" name="Recettes" fill="#3a8a5c" radius={[0, 3, 3, 0]} barSize={10}/>
+                                <Bar dataKey="depenses" name="Dépenses" fill="#c4653a" radius={[0, 3, 3, 0]} barSize={10}/>
+                                <Legend iconType="circle" wrapperStyle={{ fontSize: 10 }}/>
+                              </BarChart>
+                            </ResponsiveContainer>
+                          ) : (
+                            <div style={{ padding: 40, textAlign: 'center', color: '#8f847c', fontSize: 13 }}>Aucune donnée disponible</div>
+                          );
+                        })()}
                       </div>
                     </article>
 
