@@ -583,6 +583,10 @@ function mergeImportedJson(json, entitiesMap, trendsMap, colorsMap) {
     total_depense: json.total_depense ?? 0,
     solde_final: json.solde_final ?? 0,
     balance: json.balance ?? 0,
+    periode_du: json.periode_du || null,
+    periode_au: json.periode_au || null,
+    nombre_comptes: json.nombre_comptes ?? (json.comptes || []).length,
+    nombre_transactions: json.nombre_transactions ?? 0,
     comptes: json.comptes || [],
     report_date: dateLabel,
   }};
@@ -1087,7 +1091,40 @@ function TresDashboard({ session, onLogout, onBack }) {
           continue;
         }
 
-        const result = mergeImportedJson(json, newEnt, newTrn, newCol);
+        // Multi-entity report: has entities array — split into individual imports
+        if (json.entities && Array.isArray(json.entities)) {
+          const reportDate = json.report_date || json.periode_au || '';
+          for (const entity of json.entities) {
+            const single = {
+              schema: 'treasury-v1',
+              report_date: reportDate,
+              periode_du: json.periode_du || null,
+              periode_au: json.periode_au || null,
+              key: entity.key,
+              name: entity.name,
+              solde_initial: entity.solde_initial ?? 0,
+              total_recette: entity.total_recette ?? 0,
+              total_depense: entity.total_depense ?? 0,
+              solde_final: entity.solde_final ?? 0,
+              balance: entity.balance ?? 0,
+              nombre_comptes: entity.nombre_comptes ?? 0,
+              nombre_transactions: entity.nombre_transactions ?? 0,
+              comptes: entity.comptes || [],
+            };
+            const result = mergeImportedJson(single, newEnt, newTrn, newCol);
+            if (result.skipped) continue;
+            if (result.error) { errors++; continue; }
+            newEnt = result.newEntities;
+            newTrn = result.newTrends;
+            newCol = result.newColors;
+            result.isNew ? added++ : updated++;
+          }
+          continue;
+        }
+
+        // Single entity with schema treasury-v1 (or legacy format)
+        const singleJson = json.schema === 'treasury-v1' ? json : { ...json, schema: 'treasury-v1' };
+        const result = mergeImportedJson(singleJson, newEnt, newTrn, newCol);
         if (result.skipped) continue;
         if (result.error) { errors++; continue; }
         newEnt = result.newEntities;
@@ -1108,7 +1145,17 @@ function TresDashboard({ session, onLogout, onBack }) {
         try {
           const text = await file.text();
           const json = JSON.parse(text);
-          if (json.schema === 'treasury-v1' && json.key) {
+          if (json.entities && Array.isArray(json.entities)) {
+            const reportDate = json.report_date || json.periode_au || '';
+            const iso = toIsoDate(reportDate);
+            if (iso) {
+              for (const entity of json.entities) {
+                const single = { schema: 'treasury-v1', report_date: reportDate, key: entity.key, name: entity.name, solde_initial: entity.solde_initial ?? 0, total_recette: entity.total_recette ?? 0, total_depense: entity.total_depense ?? 0, solde_final: entity.solde_final ?? 0, comptes: entity.comptes || [] };
+                const normalized = { ...single, key: normalizeKey(single.key, single.name), name: normalizeName(single.name, single.key) };
+                upsertTreasuryReport(normalized, iso).catch(() => {});
+              }
+            }
+          } else if (json.schema === 'treasury-v1' && json.key) {
             const iso = toIsoDate(json.report_date);
             const normalized = { ...json, key: normalizeKey(json.key, json.name), name: normalizeName(json.name, json.key) };
             if (iso) upsertTreasuryReport(normalized, iso).catch(() => {});
