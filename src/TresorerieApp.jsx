@@ -1491,40 +1491,50 @@ function TresDashboard({ session, onLogout, onBack }) {
 
                   {/* ── 2. ROW: Jours de trésorerie + Matrice d'activité ── */}
                   <div className="an-charts-row">
-                    {/* Soldes et flux par entité */}
+                    {/* Répartition des soldes par entité — Donut */}
                     <article className="panel chart-panel">
                       <header className="panel-header">
                         <div>
-                          <span>Vue financière</span>
-                          <h2>Soldes et flux par entité</h2>
+                          <span>Répartition</span>
+                          <h2>Soldes par entité</h2>
                         </div>
-                        <small>solde final · recettes · dépenses</small>
+                        <small>% du solde total groupe</small>
                       </header>
                       <div className="chart-wrap">
                         {(() => {
-                          const barData = entities
-                            .filter(e => e.solde_final || e.total_recette || e.total_depense)
-                            .map(e => ({
-                              name: (e.name || '').length > 12 ? (e.name || '').slice(0, 11) + '…' : (e.name || ''),
-                              fullName: e.name || '',
-                              solde: e.solde_final || 0,
-                              recettes: e.total_recette || 0,
-                              depenses: e.total_depense || 0,
-                            }))
-                            .sort((a, b) => b.solde - a.solde);
-                          return barData.length > 0 ? (
-                            <ResponsiveContainer width="100%" height={Math.max(260, barData.length * 36 + 40)}>
-                              <BarChart data={barData} layout="vertical" margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
-                                <CartesianGrid stroke="#eee7df" strokeDasharray="4 4" horizontal={false}/>
-                                <XAxis type="number" tickFormatter={fshort} tick={{ fontSize: 9, fill: '#8f847c' }} axisLine={false} tickLine={false}/>
-                                <YAxis type="category" dataKey="name" width={100} tick={{ fontSize: 10, fill: '#5a524a' }} axisLine={false} tickLine={false}/>
-                                <Tooltip formatter={(v) => fnum(v) + ' DA'} labelFormatter={(l, payload) => payload?.[0]?.payload?.fullName || l}/>
-                                <Bar dataKey="solde" name="Solde Final" fill="#2d5f4a" radius={[0, 3, 3, 0]} barSize={10}/>
-                                <Bar dataKey="recettes" name="Recettes" fill="#3a8a5c" radius={[0, 3, 3, 0]} barSize={10}/>
-                                <Bar dataKey="depenses" name="Dépenses" fill="#c4653a" radius={[0, 3, 3, 0]} barSize={10}/>
-                                <Legend iconType="circle" wrapperStyle={{ fontSize: 10 }}/>
-                              </BarChart>
-                            </ResponsiveContainer>
+                          const DONUT_COLORS = ['#2d5f4a','#3a8a5c','#c99715','#c4653a','#2d5f8a','#7a3024','#5a7a3a','#4a3a7a','#8a4a2a','#3f6f68','#6a7a2a'];
+                          const pieData = entities
+                            .filter(e => (e.solde_final || 0) > 0)
+                            .map(e => ({ name: e.name || e.key, value: e.solde_final || 0 }))
+                            .sort((a, b) => b.value - a.value);
+                          const totalSoldeAll = pieData.reduce((s, d) => s + d.value, 0);
+                          return pieData.length > 0 ? (
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                              <ResponsiveContainer width="55%" height={260}>
+                                <PieChart>
+                                  <Pie data={pieData} dataKey="value" nameKey="name" cx="50%" cy="50%"
+                                    innerRadius={55} outerRadius={100} paddingAngle={2} strokeWidth={0}>
+                                    {pieData.map((_, i) => <Cell key={i} fill={DONUT_COLORS[i % DONUT_COLORS.length]}/>)}
+                                  </Pie>
+                                  <Tooltip formatter={(v) => fnum(v) + ' DA'}/>
+                                </PieChart>
+                              </ResponsiveContainer>
+                              <div style={{ flex: 1, fontSize: 11, lineHeight: '20px' }}>
+                                {pieData.map((d, i) => {
+                                  const pct = totalSoldeAll > 0 ? ((d.value / totalSoldeAll) * 100).toFixed(1) : '0';
+                                  return (
+                                    <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 3 }}>
+                                      <span style={{ width: 10, height: 10, borderRadius: '50%', background: DONUT_COLORS[i % DONUT_COLORS.length], flexShrink: 0 }}/>
+                                      <span style={{ color: '#5a524a', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.name}</span>
+                                      <span style={{ fontWeight: 600, color: '#3a3228', whiteSpace: 'nowrap' }}>{pct}%</span>
+                                    </div>
+                                  );
+                                })}
+                                <div style={{ marginTop: 8, paddingTop: 6, borderTop: '1px solid #e0dbd4', fontWeight: 600, color: '#2d5f4a', fontSize: 12 }}>
+                                  Total: {fnum(totalSoldeAll)} DA
+                                </div>
+                              </div>
+                            </div>
                           ) : (
                             <div style={{ padding: 40, textAlign: 'center', color: '#8f847c', fontSize: 13 }}>Aucune donnée disponible</div>
                           );
