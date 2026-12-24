@@ -1762,8 +1762,8 @@ function TresDashboard({ session, onLogout, onBack }) {
                     </article>
                   </div>
 
-                  {/* ── 5. ROW: Résumé des données importées ── */}
-                  <div className="an-charts-row">
+                  {/* ── 5. ROW: Résumé des données importées (analyst only) ── */}
+                  {isAnalyst && <div className="an-charts-row">
                     <article className="panel chart-panel" style={{ flex: '1 1 100%' }}>
                       <header className="panel-header">
                         <div>
@@ -1874,7 +1874,7 @@ function TresDashboard({ session, onLogout, onBack }) {
                         })()}
                       </div>
                     </article>
-                  </div>
+                  </div>}
 
                   {/* ── 6. ROW: Heatmap entités × jours ── */}
                   <div className="an-charts-row">
