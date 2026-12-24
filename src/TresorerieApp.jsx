@@ -4,7 +4,7 @@ import {
   Banknote, Building2, CalendarDays, CheckCircle2,
   ChevronRight, Clock, Eye, EyeOff, Factory, Info, Landmark,
   LayoutDashboard, LogOut, RefreshCw, Scale, ShieldCheck,
-  Trash2, TrendingUp, TrendingDown, Upload, UserRound, Wallet, X, Zap, ZoomIn, ZoomOut,
+  Database, FileText, Trash2, TrendingUp, TrendingDown, Upload, UserRound, Wallet, X, Zap, ZoomIn, ZoomOut,
 } from 'lucide-react';
 import { cloudEnabled, loadTreasuryReports, upsertTreasuryReport, deleteTreasuryReports } from './lib/supabaseTreasury.js';
 import {
@@ -1762,7 +1762,121 @@ function TresDashboard({ session, onLogout, onBack }) {
                     </article>
                   </div>
 
-                  {/* ── 5. ROW: Heatmap entités × jours ── */}
+                  {/* ── 5. ROW: Résumé des données importées ── */}
+                  <div className="an-charts-row">
+                    <article className="panel chart-panel" style={{ flex: '1 1 100%' }}>
+                      <header className="panel-header">
+                        <div>
+                          <span>Données</span>
+                          <h2>Résumé des données importées</h2>
+                        </div>
+                        <small><Database size={13} /> {allDates.length} jour{allDates.length > 1 ? 's' : ''} · {Object.keys(entitiesMap).length} entité{Object.keys(entitiesMap).length > 1 ? 's' : ''}</small>
+                      </header>
+                      <div className="chart-wrap" style={{ padding: '12px 16px' }}>
+                        {(() => {
+                          const entityCount = Object.keys(entitiesMap).length;
+                          const sortedDates = [...allDates].sort();
+                          const firstDate = sortedDates[0] || '—';
+                          const lastDateVal = sortedDates[sortedDates.length - 1] || '—';
+
+                          const missingDates = [];
+                          if (sortedDates.length >= 2) {
+                            const start = new Date(sortedDates[0]);
+                            const end = new Date(sortedDates[sortedDates.length - 1]);
+                            const dateSet = new Set(sortedDates);
+                            for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+                              const iso = d.toISOString().slice(0, 10);
+                              const dow = d.getDay();
+                              if (dow !== 0 && dow !== 5 && dow !== 6 && !dateSet.has(iso)) {
+                                missingDates.push(iso);
+                              }
+                            }
+                          }
+
+                          const totalComptes = Object.values(entitiesMap).reduce((s, e) => s + (e.comptes?.length || e.nombre_comptes || 0), 0);
+
+                          return (
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16 }}>
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                                <div style={{ fontSize: 11, color: '#8f847c', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>Couverture</div>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                  <CalendarDays size={16} style={{ color: '#5a8a6f' }} />
+                                  <div>
+                                    <div style={{ fontSize: 13, fontWeight: 600, color: '#3a3228' }}>{allDates.length} jour{allDates.length > 1 ? 's' : ''} importé{allDates.length > 1 ? 's' : ''}</div>
+                                    <div style={{ fontSize: 10, color: '#8f847c' }}>Du {firstDate} au {lastDateVal}</div>
+                                  </div>
+                                </div>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                  <Building2 size={16} style={{ color: '#5a8a6f' }} />
+                                  <div>
+                                    <div style={{ fontSize: 13, fontWeight: 600, color: '#3a3228' }}>{entityCount} société{entityCount > 1 ? 's' : ''}</div>
+                                    <div style={{ fontSize: 10, color: '#8f847c' }}>{totalComptes} compte{totalComptes > 1 ? 's' : ''} bancaire{totalComptes > 1 ? 's' : ''}</div>
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                                <div style={{ fontSize: 11, color: '#8f847c', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>Dates importées</div>
+                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                                  {sortedDates.map(d => (
+                                    <span key={d} style={{
+                                      padding: '3px 8px', borderRadius: 6, fontSize: 10, fontWeight: 500,
+                                      background: d === activeDate ? '#2d5f4a' : '#f0ebe4',
+                                      color: d === activeDate ? '#fff' : '#5a524a',
+                                      cursor: 'pointer',
+                                    }}
+                                    onClick={() => setSelectedDate(d === latestDate ? null : d)}>
+                                      {d}
+                                    </span>
+                                  ))}
+                                </div>
+                              </div>
+
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                                <div style={{ fontSize: 11, color: missingDates.length > 0 ? '#c0392b' : '#8f847c', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                                  {missingDates.length > 0 ? `⚠ ${missingDates.length} date${missingDates.length > 1 ? 's' : ''} manquante${missingDates.length > 1 ? 's' : ''}` : '✓ Aucune date manquante'}
+                                </div>
+                                {missingDates.length > 0 ? (
+                                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                                    {missingDates.map(d => (
+                                      <span key={d} style={{
+                                        padding: '3px 8px', borderRadius: 6, fontSize: 10, fontWeight: 500,
+                                        background: '#fdecea', color: '#c0392b', border: '1px dashed #e6b0aa',
+                                      }}>
+                                        {d}
+                                      </span>
+                                    ))}
+                                  </div>
+                                ) : (
+                                  <div style={{ fontSize: 11, color: '#5a8a6f' }}>
+                                    {sortedDates.length < 2 ? 'Importez au moins 2 jours pour vérifier' : 'Toutes les dates ouvrables sont couvertes'}
+                                  </div>
+                                )}
+                              </div>
+
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                                <div style={{ fontSize: 11, color: '#8f847c', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>Sociétés</div>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                                  {Object.entries(entitiesMap).map(([key, e]) => (
+                                    <div key={key} style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', padding: '2px 4px', borderRadius: 4 }}
+                                      onClick={() => setSelectedEntityKey(key)}
+                                      onMouseEnter={ev => ev.currentTarget.style.background = '#f5f0eb'}
+                                      onMouseLeave={ev => ev.currentTarget.style.background = 'transparent'}>
+                                      <span style={{ width: 8, height: 8, borderRadius: '50%', background: colorsMap[key] || '#8f847c', flexShrink: 0 }} />
+                                      <span style={{ fontSize: 11, color: '#3a3228', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.name || key}</span>
+                                      <span style={{ fontSize: 10, color: '#8f847c' }}>{e.comptes?.length || e.nombre_comptes || '—'} cpte{(e.comptes?.length || e.nombre_comptes || 0) > 1 ? 's' : ''}</span>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })()}
+                      </div>
+                    </article>
+                  </div>
+
+                  {/* ── 6. ROW: Heatmap entités × jours ── */}
                   <div className="an-charts-row">
                     <article className="panel chart-panel" style={{ flex: '1 1 100%' }}>
                       <header className="panel-header">
