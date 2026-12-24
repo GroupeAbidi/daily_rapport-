@@ -1607,6 +1607,237 @@ function TresDashboard({ session, onLogout, onBack }) {
                       </div>
                     </article>
                   </div>
+
+                  {/* ── 3. ROW: KPI Cards améliorées ── */}
+                  <div className="an-charts-row" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
+                    {(() => {
+                      const totalRec = trendData.reduce((s, d) => s + d.recettes, 0);
+                      const totalDep = trendData.reduce((s, d) => s + d.depenses, 0);
+                      const avgRec = trendData.length > 0 ? totalRec / trendData.length : 0;
+                      const avgDep = trendData.length > 0 ? totalDep / trendData.length : 0;
+                      const ratio = totalDep > 0 ? (totalRec / totalDep) : 0;
+                      const positiveDays = trendData.filter(d => d.recettes - d.depenses >= 0).length;
+                      const negativeDays = trendData.length - positiveDays;
+                      return [
+                        { label: 'Moy. recettes/jour', value: fshort(avgRec) + ' DA', sub: `Total: ${fshort(totalRec)} DA`, color: C.green },
+                        { label: 'Moy. dépenses/jour', value: fshort(avgDep) + ' DA', sub: `Total: ${fshort(totalDep)} DA`, color: C.red },
+                        { label: 'Ratio Rec/Dép', value: ratio.toFixed(2) + 'x', sub: ratio >= 1 ? 'Excédentaire' : 'Déficitaire', color: ratio >= 1 ? C.green : C.red },
+                        { label: 'Jours positifs / négatifs', value: `${positiveDays} / ${negativeDays}`, sub: `sur ${trendData.length} jours`, color: positiveDays >= negativeDays ? C.green : C.red },
+                      ].map((kpi, i) => (
+                        <article key={i} className="panel" style={{ padding: '14px 16px' }}>
+                          <small style={{ color: '#8f847c', fontSize: 10 }}>{kpi.label}</small>
+                          <div style={{ fontSize: 22, fontWeight: 700, color: kpi.color, marginTop: 4 }}>{kpi.value}</div>
+                          <small style={{ color: '#a09888', fontSize: 10 }}>{kpi.sub}</small>
+                        </article>
+                      ));
+                    })()}
+                  </div>
+
+                  {/* ── 4. ROW: Comparaison J vs J-1 + Top mouvements ── */}
+                  <div className="an-charts-row">
+                    {/* Comparaison J vs J-1 */}
+                    <article className="panel chart-panel">
+                      <header className="panel-header">
+                        <div>
+                          <span>Comparaison</span>
+                          <h2>Variation J vs J-1</h2>
+                        </div>
+                        <small>par entité</small>
+                      </header>
+                      <div className="chart-wrap" style={{ maxHeight: 300, overflowY: 'auto' }}>
+                        {(() => {
+                          const compData = Object.entries(trendsMap).map(([key, arr]) => {
+                            if (arr.length < 2) return null;
+                            const today = arr[arr.length - 1];
+                            const yesterday = arr[arr.length - 2];
+                            const name = entitiesMap[key]?.name || key;
+                            return {
+                              name: name.length > 18 ? name.slice(0, 17) + '…' : name,
+                              fullName: name,
+                              key,
+                              soldeDelta: today.total - yesterday.total,
+                              recDelta: today.recettes - yesterday.recettes,
+                              depDelta: today.depenses - yesterday.depenses,
+                              soldeToday: today.total,
+                            };
+                          }).filter(Boolean).sort((a, b) => b.soldeDelta - a.soldeDelta);
+
+                          if (!compData.length) return <div style={{ padding: 30, textAlign: 'center', color: '#8f847c', fontSize: 12 }}>Pas assez de données (min 2 jours)</div>;
+
+                          return (
+                            <table style={{ width: '100%', fontSize: 11, borderCollapse: 'collapse' }}>
+                              <thead>
+                                <tr style={{ borderBottom: '2px solid #e8e2da', color: '#8f847c', fontSize: 10 }}>
+                                  <th style={{ textAlign: 'left', padding: '6px 8px' }}>Entité</th>
+                                  <th style={{ textAlign: 'right', padding: '6px 8px' }}>Δ Solde</th>
+                                  <th style={{ textAlign: 'right', padding: '6px 8px' }}>Δ Recettes</th>
+                                  <th style={{ textAlign: 'right', padding: '6px 8px' }}>Δ Dépenses</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {compData.map((d, i) => (
+                                  <tr key={i} style={{ borderBottom: '1px solid #f0ebe4', cursor: 'pointer' }}
+                                    onClick={() => setSelectedEntityKey(d.key)}
+                                    onMouseEnter={ev => ev.currentTarget.style.background = '#f9f6f2'}
+                                    onMouseLeave={ev => ev.currentTarget.style.background = 'transparent'}>
+                                    <td style={{ padding: '6px 8px', fontWeight: 500, color: '#3a3228' }}>{d.name}</td>
+                                    <td style={{ padding: '6px 8px', textAlign: 'right', fontWeight: 600, color: d.soldeDelta >= 0 ? C.green : C.red }}>
+                                      {d.soldeDelta >= 0 ? '▲' : '▼'} {fshort(Math.abs(d.soldeDelta))}
+                                    </td>
+                                    <td style={{ padding: '6px 8px', textAlign: 'right', color: d.recDelta >= 0 ? C.green : C.red }}>
+                                      {d.recDelta >= 0 ? '+' : ''}{fshort(d.recDelta)}
+                                    </td>
+                                    <td style={{ padding: '6px 8px', textAlign: 'right', color: d.depDelta <= 0 ? C.green : C.red }}>
+                                      {d.depDelta >= 0 ? '+' : ''}{fshort(d.depDelta)}
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          );
+                        })()}
+                      </div>
+                    </article>
+
+                    {/* Top mouvements du jour */}
+                    <article className="panel chart-panel">
+                      <header className="panel-header">
+                        <div>
+                          <span>Détail</span>
+                          <h2>Top mouvements du jour</h2>
+                        </div>
+                        <small>{activeDate || lastDate}</small>
+                      </header>
+                      <div className="chart-wrap" style={{ maxHeight: 300, overflowY: 'auto' }}>
+                        {(() => {
+                          const allTx = [];
+                          entities.forEach(e => {
+                            (e.comptes || []).forEach(c => {
+                              (c.transactions || []).forEach(t => {
+                                const amount = Math.max(t.debit || 0, t.credit || 0);
+                                if (amount > 0) {
+                                  allTx.push({
+                                    entity: (e.name || '').length > 14 ? (e.name || '').slice(0, 13) + '…' : (e.name || ''),
+                                    tiers: t.tiers || '—',
+                                    motif: t.motif || '',
+                                    amount,
+                                    type: (t.debit || 0) > (t.credit || 0) ? 'recette' : 'depense',
+                                    ref: t.ref || '',
+                                  });
+                                }
+                              });
+                            });
+                          });
+                          allTx.sort((a, b) => b.amount - a.amount);
+                          const top = allTx.slice(0, 8);
+
+                          if (!top.length) return <div style={{ padding: 30, textAlign: 'center', color: '#8f847c', fontSize: 12 }}>Aucune transaction disponible</div>;
+
+                          return (
+                            <table style={{ width: '100%', fontSize: 11, borderCollapse: 'collapse' }}>
+                              <thead>
+                                <tr style={{ borderBottom: '2px solid #e8e2da', color: '#8f847c', fontSize: 10 }}>
+                                  <th style={{ textAlign: 'left', padding: '6px 6px' }}>Entité</th>
+                                  <th style={{ textAlign: 'left', padding: '6px 6px' }}>Tiers</th>
+                                  <th style={{ textAlign: 'left', padding: '6px 6px' }}>Motif</th>
+                                  <th style={{ textAlign: 'right', padding: '6px 6px' }}>Montant</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {top.map((t, i) => (
+                                  <tr key={i} style={{ borderBottom: '1px solid #f0ebe4' }}>
+                                    <td style={{ padding: '5px 6px', color: '#5a524a', fontSize: 10 }}>{t.entity}</td>
+                                    <td style={{ padding: '5px 6px', fontWeight: 500, color: '#3a3228', maxWidth: 120, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.tiers}</td>
+                                    <td style={{ padding: '5px 6px', color: '#8f847c', fontSize: 10 }}>{t.motif}</td>
+                                    <td style={{ padding: '5px 6px', textAlign: 'right', fontWeight: 600, color: t.type === 'recette' ? C.green : C.red }}>
+                                      {t.type === 'recette' ? '+' : '-'}{fnum(t.amount)} DA
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          );
+                        })()}
+                      </div>
+                    </article>
+                  </div>
+
+                  {/* ── 5. ROW: Heatmap entités × jours ── */}
+                  <div className="an-charts-row">
+                    <article className="panel chart-panel" style={{ flex: '1 1 100%' }}>
+                      <header className="panel-header">
+                        <div>
+                          <span>Vue temporelle</span>
+                          <h2>Heatmap — Flux net par entité × jour</h2>
+                        </div>
+                        <div style={{ display: 'flex', gap: 10, fontSize: 10, alignItems: 'center' }}>
+                          <span style={{ color: C.red }}>■ Déficit</span>
+                          <span style={{ color: '#e8e2da' }}>■ Neutre</span>
+                          <span style={{ color: C.green }}>■ Excédent</span>
+                        </div>
+                      </header>
+                      <div className="chart-wrap" style={{ overflowX: 'auto' }}>
+                        {(() => {
+                          const entityKeys = Object.keys(trendsMap).filter(k => entitiesMap[k]);
+                          const dates = [...new Set(entityKeys.flatMap(k => trendsMap[k].map(d => d.date)))].sort();
+                          if (!dates.length || !entityKeys.length) return <div style={{ padding: 30, textAlign: 'center', color: '#8f847c', fontSize: 12 }}>Pas assez de données</div>;
+
+                          const maxNet = Math.max(...entityKeys.flatMap(k => trendsMap[k].map(d => Math.abs(d.recettes - d.depenses))), 1);
+
+                          const heatColor = (net) => {
+                            if (net === 0) return '#f0ebe4';
+                            const intensity = Math.min(Math.abs(net) / maxNet, 1);
+                            if (net > 0) {
+                              const r = Math.round(240 - intensity * 195);
+                              const g = Math.round(235 - intensity * 97);
+                              const b = Math.round(228 - intensity * 154);
+                              return `rgb(${r},${g},${b})`;
+                            } else {
+                              const r = Math.round(240 - intensity * 44);
+                              const g = Math.round(235 - intensity * 134);
+                              const b = Math.round(228 - intensity * 170);
+                              return `rgb(${r},${g},${b})`;
+                            }
+                          };
+
+                          return (
+                            <table style={{ width: '100%', fontSize: 9, borderCollapse: 'collapse', minWidth: dates.length * 44 + 120 }}>
+                              <thead>
+                                <tr>
+                                  <th style={{ textAlign: 'left', padding: '4px 6px', color: '#8f847c', position: 'sticky', left: 0, background: '#fff', zIndex: 1 }}>Entité</th>
+                                  {dates.map(d => <th key={d} style={{ padding: '4px 3px', color: '#8f847c', fontWeight: 400, minWidth: 38 }}>{d.slice(5)}</th>)}
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {entityKeys.map(key => {
+                                  const name = entitiesMap[key]?.name || key;
+                                  const shortName = name.length > 14 ? name.slice(0, 13) + '…' : name;
+                                  const trendMap = {};
+                                  trendsMap[key].forEach(d => { trendMap[d.date] = d; });
+                                  return (
+                                    <tr key={key} style={{ cursor: 'pointer' }} onClick={() => setSelectedEntityKey(key)}>
+                                      <td style={{ padding: '4px 6px', fontWeight: 500, color: '#3a3228', whiteSpace: 'nowrap', position: 'sticky', left: 0, background: '#fff', zIndex: 1 }}>{shortName}</td>
+                                      {dates.map(d => {
+                                        const point = trendMap[d];
+                                        const net = point ? point.recettes - point.depenses : 0;
+                                        return (
+                                          <td key={d} style={{ padding: 2, textAlign: 'center' }} title={`${name} · ${d}\nNet: ${net >= 0 ? '+' : ''}${fnum(net)} DA`}>
+                                            <div style={{ background: heatColor(net), borderRadius: 3, padding: '3px 2px', fontSize: 8, color: Math.abs(net) / maxNet > 0.4 ? '#fff' : '#5a524a', fontWeight: Math.abs(net) / maxNet > 0.3 ? 600 : 400 }}>
+                                              {net !== 0 ? fshort(net) : '·'}
+                                            </div>
+                                          </td>
+                                        );
+                                      })}
+                                    </tr>
+                                  );
+                                })}
+                              </tbody>
+                            </table>
+                          );
+                        })()}
+                      </div>
+                    </article>
+                  </div>
                 </>
               );
             })()}
