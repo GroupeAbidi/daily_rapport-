@@ -1276,6 +1276,31 @@ function TresDashboard({ session, onLogout, onBack }) {
               <KpiCard icon={TrendingDown} label="Total dépenses du jour" value={fshort(totalDepenses) + ' DA'} tone="red" up={false} />
               <KpiCard icon={Scale} label="Flux net du jour" value={(netFlux >= 0 ? '+' : '') + fshort(netFlux) + ' DA'} tone={netFlux >= 0 ? 'green' : 'red'} />
             </div>
+            {/* Extended KPIs */}
+            {(() => {
+              const tData = Object.values(trendsMap).flat();
+              const days = [...new Set(tData.map(d => d.date))];
+              if (days.length < 1) return null;
+              const totalRec = tData.reduce((s, d) => s + d.recettes, 0);
+              const totalDep = tData.reduce((s, d) => s + d.depenses, 0);
+              const avgRec = totalRec / days.length;
+              const avgDep = totalDep / days.length;
+              const ratio = totalDep > 0 ? totalRec / totalDep : 0;
+              const dayNets = days.map(date => {
+                const pts = tData.filter(d => d.date === date);
+                return pts.reduce((s, d) => s + d.recettes - d.depenses, 0);
+              });
+              const positiveDays = dayNets.filter(n => n >= 0).length;
+              const negativeDays = days.length - positiveDays;
+              return (
+                <div className="tres-kpi-row">
+                  <KpiCard icon={TrendingUp} label="Moy. recettes / jour" value={fshort(avgRec) + ' DA'} sub={days.length + ' jours'} tone="green" />
+                  <KpiCard icon={TrendingDown} label="Moy. dépenses / jour" value={fshort(avgDep) + ' DA'} sub={days.length + ' jours'} tone="red" />
+                  <KpiCard icon={Scale} label="Ratio Rec / Dép" value={ratio.toFixed(2) + 'x'} sub={ratio >= 1 ? 'Excédentaire' : 'Déficitaire'} tone={ratio >= 1 ? 'green' : 'red'} />
+                  <KpiCard icon={CalendarDays} label="Jours + / −" value={positiveDays + ' / ' + negativeDays} sub={'sur ' + days.length + ' jours'} tone={positiveDays >= negativeDays ? 'green' : 'red'} />
+                </div>
+              );
+            })()}
 
             {/* Caisse Manager section — masked by default */}
             {caissesReports.length > 0 && (
@@ -1608,32 +1633,7 @@ function TresDashboard({ session, onLogout, onBack }) {
                     </article>
                   </div>
 
-                  {/* ── 3. ROW: KPI Cards améliorées ── */}
-                  <div className="an-charts-row" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
-                    {(() => {
-                      const totalRec = trendData.reduce((s, d) => s + d.recettes, 0);
-                      const totalDep = trendData.reduce((s, d) => s + d.depenses, 0);
-                      const avgRec = trendData.length > 0 ? totalRec / trendData.length : 0;
-                      const avgDep = trendData.length > 0 ? totalDep / trendData.length : 0;
-                      const ratio = totalDep > 0 ? (totalRec / totalDep) : 0;
-                      const positiveDays = trendData.filter(d => d.recettes - d.depenses >= 0).length;
-                      const negativeDays = trendData.length - positiveDays;
-                      return [
-                        { label: 'Moy. recettes/jour', value: fshort(avgRec) + ' DA', sub: `Total: ${fshort(totalRec)} DA`, color: C.green },
-                        { label: 'Moy. dépenses/jour', value: fshort(avgDep) + ' DA', sub: `Total: ${fshort(totalDep)} DA`, color: C.red },
-                        { label: 'Ratio Rec/Dép', value: ratio.toFixed(2) + 'x', sub: ratio >= 1 ? 'Excédentaire' : 'Déficitaire', color: ratio >= 1 ? C.green : C.red },
-                        { label: 'Jours positifs / négatifs', value: `${positiveDays} / ${negativeDays}`, sub: `sur ${trendData.length} jours`, color: positiveDays >= negativeDays ? C.green : C.red },
-                      ].map((kpi, i) => (
-                        <article key={i} className="panel" style={{ padding: '14px 16px' }}>
-                          <small style={{ color: '#8f847c', fontSize: 10 }}>{kpi.label}</small>
-                          <div style={{ fontSize: 22, fontWeight: 700, color: kpi.color, marginTop: 4 }}>{kpi.value}</div>
-                          <small style={{ color: '#a09888', fontSize: 10 }}>{kpi.sub}</small>
-                        </article>
-                      ));
-                    })()}
-                  </div>
-
-                  {/* ── 4. ROW: Comparaison J vs J-1 + Top mouvements ── */}
+                  {/* ── 3. ROW: Comparaison J vs J-1 + Top mouvements ── */}
                   <div className="an-charts-row">
                     {/* Comparaison J vs J-1 */}
                     <article className="panel chart-panel">
