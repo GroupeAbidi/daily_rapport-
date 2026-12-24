@@ -1762,138 +1762,7 @@ function TresDashboard({ session, onLogout, onBack }) {
                     </article>
                   </div>
 
-                  {/* ── 5. ROW: Résumé des données importées (analyst only) ── */}
-                  {isAnalyst && (() => {
-                    const entityEntries = Object.entries(entitiesMap);
-                    const entityCount = entityEntries.length;
-                    const sortedDates = [...allDates].sort();
-                    const firstDate = sortedDates[0] || '—';
-                    const lastDateVal = sortedDates[sortedDates.length - 1] || '—';
-                    const totalComptes = Object.values(entitiesMap).reduce((s, e) => s + (e.comptes?.length || e.nombre_comptes || 0), 0);
-                    const totalTx = Object.values(entitiesMap).reduce((s, e) => {
-                      return s + (e.comptes || []).reduce((cs, c) => cs + (c.transactions?.length || 0), 0);
-                    }, 0);
-
-                    const missingDates = [];
-                    if (sortedDates.length >= 2) {
-                      const start = new Date(sortedDates[0]);
-                      const end = new Date(sortedDates[sortedDates.length - 1]);
-                      const dateSet = new Set(sortedDates);
-                      for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
-                        const iso = d.toISOString().slice(0, 10);
-                        const dow = d.getDay();
-                        if (dow !== 0 && dow !== 5 && dow !== 6 && !dateSet.has(iso)) missingDates.push(iso);
-                      }
-                    }
-
-                    const coveragePct = sortedDates.length >= 2
-                      ? Math.round((sortedDates.length / (sortedDates.length + missingDates.length)) * 100)
-                      : 100;
-
-                    return (
-                      <div className="an-charts-row" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                        {/* Top stats bar */}
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10 }}>
-                          {[
-                            { icon: CalendarDays, val: allDates.length, label: 'Jours importés', sub: `${firstDate} → ${lastDateVal}`, color: '#2d5f4a' },
-                            { icon: Building2, val: entityCount, label: 'Sociétés', sub: `${totalComptes} comptes bancaires`, color: '#6b5b3e' },
-                            { icon: Landmark, val: totalComptes, label: 'Comptes', sub: `${totalTx} transactions`, color: '#4a7c8a' },
-                            { icon: missingDates.length > 0 ? AlertTriangle : CheckCircle2, val: coveragePct + '%', label: 'Couverture', sub: missingDates.length > 0 ? `${missingDates.length} date${missingDates.length > 1 ? 's' : ''} manquante${missingDates.length > 1 ? 's' : ''}` : 'Complète', color: missingDates.length > 0 ? '#c0392b' : '#2d5f4a' },
-                          ].map((s, i) => (
-                            <div key={i} className="panel" style={{ padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
-                              <div style={{ width: 38, height: 38, borderRadius: 10, background: s.color + '12', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                                <s.icon size={18} style={{ color: s.color }} />
-                              </div>
-                              <div>
-                                <div style={{ fontSize: 22, fontWeight: 700, color: s.color, lineHeight: 1.1 }}>{s.val}</div>
-                                <div style={{ fontSize: 11, fontWeight: 600, color: '#3a3228' }}>{s.label}</div>
-                                <div style={{ fontSize: 9, color: '#8f847c', marginTop: 1 }}>{s.sub}</div>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-
-                        {/* Timeline + Missing dates + Companies */}
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                          {/* Left: Timeline */}
-                          <article className="panel" style={{ padding: '16px 18px' }}>
-                            <div style={{ fontSize: 11, color: '#8f847c', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 12 }}>
-                              Chronologie des imports
-                            </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 0, marginBottom: 14 }}>
-                              {sortedDates.map((d, i) => {
-                                const isActive = d === activeDate;
-                                return (
-                                  <div key={d} style={{ display: 'flex', alignItems: 'center', flex: i < sortedDates.length - 1 ? 1 : 'none' }}>
-                                    <div onClick={() => setSelectedDate(d === latestDate ? null : d)}
-                                      style={{ width: 28, height: 28, borderRadius: '50%', background: isActive ? '#2d5f4a' : '#e8e2da', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, transition: 'all 0.2s', border: isActive ? '2px solid #2d5f4a' : '2px solid transparent' }}
-                                      title={d}>
-                                      <span style={{ fontSize: 8, fontWeight: 700, color: isActive ? '#fff' : '#5a524a' }}>{d.slice(8)}</span>
-                                    </div>
-                                    {i < sortedDates.length - 1 && (
-                                      <div style={{ flex: 1, height: 2, background: '#e0dbd4', margin: '0 2px' }} />
-                                    )}
-                                  </div>
-                                );
-                              })}
-                            </div>
-                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
-                              {sortedDates.map(d => (
-                                <span key={d} onClick={() => setSelectedDate(d === latestDate ? null : d)}
-                                  style={{ padding: '4px 10px', borderRadius: 8, fontSize: 11, fontWeight: 600, cursor: 'pointer', transition: 'all 0.15s',
-                                    background: d === activeDate ? '#2d5f4a' : '#f5f0eb', color: d === activeDate ? '#fff' : '#5a524a',
-                                    boxShadow: d === activeDate ? '0 2px 6px rgba(45,95,74,0.25)' : 'none' }}>
-                                  {d}
-                                </span>
-                              ))}
-                            </div>
-                            {missingDates.length > 0 && (
-                              <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid #f0ebe4' }}>
-                                <div style={{ fontSize: 10, color: '#c0392b', fontWeight: 600, marginBottom: 6, display: 'flex', alignItems: 'center', gap: 4 }}>
-                                  <AlertTriangle size={12} /> Dates manquantes ({missingDates.length})
-                                </div>
-                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-                                  {missingDates.map(d => (
-                                    <span key={d} style={{ padding: '3px 8px', borderRadius: 6, fontSize: 10, fontWeight: 500, background: '#fdecea', color: '#c0392b', border: '1px dashed #e6b0aa' }}>
-                                      {d}
-                                    </span>
-                                  ))}
-                                </div>
-                              </div>
-                            )}
-                          </article>
-
-                          {/* Right: Companies grid */}
-                          <article className="panel" style={{ padding: '16px 18px' }}>
-                            <div style={{ fontSize: 11, color: '#8f847c', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 12 }}>
-                              Sociétés ({entityCount})
-                            </div>
-                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 6 }}>
-                              {entityEntries.map(([key, e]) => {
-                                const cptes = e.comptes?.length || e.nombre_comptes || 0;
-                                const solde = e.solde_final || 0;
-                                return (
-                                  <div key={key} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', borderRadius: 8, cursor: 'pointer', transition: 'background 0.15s', border: '1px solid #f0ebe4' }}
-                                    onClick={() => setSelectedEntityKey(key)}
-                                    onMouseEnter={ev => { ev.currentTarget.style.background = '#f9f6f2'; ev.currentTarget.style.borderColor = '#e0dbd4'; }}
-                                    onMouseLeave={ev => { ev.currentTarget.style.background = 'transparent'; ev.currentTarget.style.borderColor = '#f0ebe4'; }}>
-                                    <div style={{ width: 10, height: 10, borderRadius: '50%', background: colorsMap[key] || '#8f847c', flexShrink: 0 }} />
-                                    <div style={{ flex: 1, minWidth: 0 }}>
-                                      <div style={{ fontSize: 11, fontWeight: 600, color: '#3a3228', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.name || key}</div>
-                                      <div style={{ fontSize: 9, color: '#8f847c' }}>{cptes} compte{cptes > 1 ? 's' : ''} · {fshort(solde)} DA</div>
-                                    </div>
-                                    <ChevronRight size={12} style={{ color: '#c0b8a8', flexShrink: 0 }} />
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          </article>
-                        </div>
-                      </div>
-                    );
-                  })()}
-
-                  {/* ── 6. ROW: Heatmap entités × jours ── */}
+                  {/* ── 5. ROW: Heatmap entités × jours ── */}
                   <div className="an-charts-row">
                     <article className="panel chart-panel" style={{ flex: '1 1 100%' }}>
                       <header className="panel-header">
@@ -1969,6 +1838,181 @@ function TresDashboard({ session, onLogout, onBack }) {
                       </div>
                     </article>
                   </div>
+
+                  {/* ── 6. ROW: Résumé des données importées (analyst only) ── */}
+                  {isAnalyst && (() => {
+                    const entityEntries = Object.entries(entitiesMap);
+                    const entityCount = entityEntries.length;
+                    const sortedDates = [...allDates].sort();
+                    const firstDate = sortedDates[0] || '—';
+                    const lastDateVal = sortedDates[sortedDates.length - 1] || '—';
+                    const totalComptes = Object.values(entitiesMap).reduce((s, e) => s + (e.comptes?.length || e.nombre_comptes || 0), 0);
+                    const totalTx = Object.values(entitiesMap).reduce((s, e) => {
+                      return s + (e.comptes || []).reduce((cs, c) => cs + (c.transactions?.length || 0), 0);
+                    }, 0);
+
+                    const missingDates = [];
+                    if (sortedDates.length >= 2) {
+                      const start = new Date(sortedDates[0]);
+                      const end = new Date(sortedDates[sortedDates.length - 1]);
+                      const dateSet = new Set(sortedDates);
+                      for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+                        const iso = d.toISOString().slice(0, 10);
+                        const dow = d.getDay();
+                        if (dow !== 0 && dow !== 5 && dow !== 6 && !dateSet.has(iso)) missingDates.push(iso);
+                      }
+                    }
+
+                    const coveragePct = sortedDates.length >= 2
+                      ? Math.round((sortedDates.length / (sortedDates.length + missingDates.length)) * 100)
+                      : 100;
+
+                    // Build presence map: for each entity, which dates have data
+                    const entityPresence = {};
+                    entityEntries.forEach(([key]) => {
+                      const datesWithData = new Set((trendsMap[key] || []).map(d => d.date));
+                      entityPresence[key] = datesWithData;
+                    });
+
+                    return (
+                      <div className="an-charts-row" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                        {/* Top stats bar */}
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10 }}>
+                          {[
+                            { icon: CalendarDays, val: allDates.length, label: 'Jours importés', sub: `${firstDate} → ${lastDateVal}`, color: '#2d5f4a' },
+                            { icon: Building2, val: entityCount, label: 'Sociétés', sub: `${totalComptes} comptes bancaires`, color: '#6b5b3e' },
+                            { icon: Landmark, val: totalComptes, label: 'Comptes', sub: `${totalTx} transactions`, color: '#4a7c8a' },
+                            { icon: missingDates.length > 0 ? AlertTriangle : CheckCircle2, val: coveragePct + '%', label: 'Couverture', sub: missingDates.length > 0 ? `${missingDates.length} date${missingDates.length > 1 ? 's' : ''} manquante${missingDates.length > 1 ? 's' : ''}` : 'Complète', color: missingDates.length > 0 ? '#c0392b' : '#2d5f4a' },
+                          ].map((s, i) => (
+                            <div key={i} className="panel" style={{ padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
+                              <div style={{ width: 38, height: 38, borderRadius: 10, background: s.color + '12', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                <s.icon size={18} style={{ color: s.color }} />
+                              </div>
+                              <div>
+                                <div style={{ fontSize: 22, fontWeight: 700, color: s.color, lineHeight: 1.1 }}>{s.val}</div>
+                                <div style={{ fontSize: 11, fontWeight: 600, color: '#3a3228' }}>{s.label}</div>
+                                <div style={{ fontSize: 9, color: '#8f847c', marginTop: 1 }}>{s.sub}</div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+
+                        {/* Timeline + Missing dates */}
+                        <article className="panel" style={{ padding: '16px 18px' }}>
+                          <div style={{ fontSize: 11, color: '#8f847c', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 12 }}>
+                            Chronologie des imports
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 0, marginBottom: 14 }}>
+                            {sortedDates.map((d, i) => {
+                              const isActive = d === activeDate;
+                              return (
+                                <div key={d} style={{ display: 'flex', alignItems: 'center', flex: i < sortedDates.length - 1 ? 1 : 'none' }}>
+                                  <div onClick={() => setSelectedDate(d === latestDate ? null : d)}
+                                    style={{ width: 28, height: 28, borderRadius: '50%', background: isActive ? '#2d5f4a' : '#e8e2da', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, transition: 'all 0.2s', border: isActive ? '2px solid #2d5f4a' : '2px solid transparent' }}
+                                    title={d}>
+                                    <span style={{ fontSize: 8, fontWeight: 700, color: isActive ? '#fff' : '#5a524a' }}>{d.slice(8)}</span>
+                                  </div>
+                                  {i < sortedDates.length - 1 && (
+                                    <div style={{ flex: 1, height: 2, background: '#e0dbd4', margin: '0 2px' }} />
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+                            {sortedDates.map(d => (
+                              <span key={d} onClick={() => setSelectedDate(d === latestDate ? null : d)}
+                                style={{ padding: '4px 10px', borderRadius: 8, fontSize: 11, fontWeight: 600, cursor: 'pointer', transition: 'all 0.15s',
+                                  background: d === activeDate ? '#2d5f4a' : '#f5f0eb', color: d === activeDate ? '#fff' : '#5a524a',
+                                  boxShadow: d === activeDate ? '0 2px 6px rgba(45,95,74,0.25)' : 'none' }}>
+                                {d}
+                              </span>
+                            ))}
+                          </div>
+                          {missingDates.length > 0 && (
+                            <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid #f0ebe4' }}>
+                              <div style={{ fontSize: 10, color: '#c0392b', fontWeight: 600, marginBottom: 6, display: 'flex', alignItems: 'center', gap: 4 }}>
+                                <AlertTriangle size={12} /> Dates manquantes ({missingDates.length})
+                              </div>
+                              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                                {missingDates.map(d => (
+                                  <span key={d} style={{ padding: '3px 8px', borderRadius: 6, fontSize: 10, fontWeight: 500, background: '#fdecea', color: '#c0392b', border: '1px dashed #e6b0aa' }}>
+                                    {d}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </article>
+
+                        {/* Companies presence matrix */}
+                        <article className="panel" style={{ padding: '16px 18px' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                            <div style={{ fontSize: 11, color: '#8f847c', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                              Présence des sociétés par jour
+                            </div>
+                            <div style={{ display: 'flex', gap: 12, fontSize: 10, color: '#8f847c' }}>
+                              <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}><CheckCircle2 size={11} style={{ color: '#2d5f4a' }} /> Présente</span>
+                              <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}><AlertTriangle size={11} style={{ color: '#c0392b' }} /> Absente</span>
+                            </div>
+                          </div>
+                          <div style={{ overflowX: 'auto' }}>
+                            <table style={{ width: '100%', fontSize: 11, borderCollapse: 'collapse', minWidth: sortedDates.length * 70 + 200 }}>
+                              <thead>
+                                <tr style={{ borderBottom: '2px solid #e8e2da' }}>
+                                  <th style={{ textAlign: 'left', padding: '8px 10px', color: '#8f847c', fontSize: 10, fontWeight: 600, position: 'sticky', left: 0, background: '#fff', zIndex: 1 }}>Société</th>
+                                  {sortedDates.map(d => (
+                                    <th key={d} style={{ padding: '8px 6px', color: d === activeDate ? '#2d5f4a' : '#8f847c', fontSize: 10, fontWeight: d === activeDate ? 700 : 400, textAlign: 'center' }}>{d}</th>
+                                  ))}
+                                  <th style={{ padding: '8px 10px', color: '#8f847c', fontSize: 10, fontWeight: 600, textAlign: 'center' }}>Taux</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {entityEntries.map(([key, e]) => {
+                                  const presence = entityPresence[key];
+                                  const presentCount = sortedDates.filter(d => presence.has(d)).length;
+                                  const rate = sortedDates.length > 0 ? Math.round((presentCount / sortedDates.length) * 100) : 0;
+                                  return (
+                                    <tr key={key} style={{ borderBottom: '1px solid #f0ebe4', cursor: 'pointer' }}
+                                      onClick={() => setSelectedEntityKey(key)}
+                                      onMouseEnter={ev => ev.currentTarget.style.background = '#faf8f5'}
+                                      onMouseLeave={ev => ev.currentTarget.style.background = 'transparent'}>
+                                      <td style={{ padding: '8px 10px', position: 'sticky', left: 0, background: 'inherit', zIndex: 1 }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                                          <span style={{ width: 8, height: 8, borderRadius: '50%', background: colorsMap[key] || '#8f847c', flexShrink: 0 }} />
+                                          <span style={{ fontWeight: 500, color: '#3a3228', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 180 }}>{e.name || key}</span>
+                                        </div>
+                                      </td>
+                                      {sortedDates.map(d => {
+                                        const present = presence.has(d);
+                                        return (
+                                          <td key={d} style={{ textAlign: 'center', padding: '6px 4px' }}>
+                                            {present
+                                              ? <CheckCircle2 size={16} style={{ color: '#2d5f4a' }} />
+                                              : <AlertTriangle size={14} style={{ color: '#c0392b' }} />
+                                            }
+                                          </td>
+                                        );
+                                      })}
+                                      <td style={{ textAlign: 'center', padding: '6px 8px' }}>
+                                        <span style={{
+                                          padding: '3px 8px', borderRadius: 10, fontSize: 10, fontWeight: 700,
+                                          background: rate === 100 ? '#e8f5e9' : rate >= 50 ? '#fff8e1' : '#fdecea',
+                                          color: rate === 100 ? '#2d5f4a' : rate >= 50 ? '#8d6e3f' : '#c0392b',
+                                        }}>
+                                          {rate}%
+                                        </span>
+                                      </td>
+                                    </tr>
+                                  );
+                                })}
+                              </tbody>
+                            </table>
+                          </div>
+                        </article>
+                      </div>
+                    );
+                  })()}
                 </>
               );
             })()}
