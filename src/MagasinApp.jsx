@@ -134,8 +134,8 @@ export default function MagasinApp({ onBack, session, onLogout }) {
   const compliancePct = totalSorties > 0 ? Math.round((sansDemandeCount / totalSorties) * 100) : 0;
   const complianceOk = compliancePct === 0;
 
-  const totalMontantSorties = totals.sorties?.montant ?? sorties.reduce((s, r) => s + (r.Montant || 0), 0);
-  const totalMontantReceptions = totals.receptions?.montant ?? receptions.reduce((s, r) => s + (r.Montant || 0), 0);
+  const totalQteSorties = sorties.reduce((s, r) => s + (r.QteSortie || 0), 0);
+  const totalQteReceptions = receptions.reduce((s, r) => s + (r.QteRecue || 0), 0);
 
   const unservedDemandes = demandes.filter(d => d.QteSortieFaite === 0);
   const receptionsSansFacture = receptions.filter(r => !r.FactureFrs);
@@ -198,8 +198,8 @@ export default function MagasinApp({ onBack, session, onLogout }) {
         date: date.slice(5),
         fullDate: date,
         pct: total > 0 ? Math.round((sd / total) * 100) : 0,
-        sorties: r.totals?.sorties?.montant || (r.sorties || []).reduce((s, x) => s + (x.Montant || 0), 0),
-        receptions: r.totals?.receptions?.montant || (r.receptions || []).reduce((s, x) => s + (x.Montant || 0), 0),
+        sorties: (r.sorties || []).reduce((s, x) => s + (x.QteSortie || 0), 0),
+        receptions: (r.receptions || []).reduce((s, x) => s + (x.QteRecue || 0), 0),
         sansDemande: sd,
         total,
       };
@@ -337,10 +337,10 @@ export default function MagasinApp({ onBack, session, onLogout }) {
 
             {/* ── KPIs ── */}
             <div className="tres-kpi-row">
-              <KpiCard icon={ArrowUpRight} label="Sorties du jour" value={fshort(totalMontantSorties) + ' DA'} sub={`${totalSorties} ligne${totalSorties > 1 ? 's' : ''}`} tone="red" />
-              <KpiCard icon={ArrowDownRight} label="Réceptions du jour" value={fshort(totalMontantReceptions) + ' DA'} sub={`${receptions.length} ligne${receptions.length > 1 ? 's' : ''}`} tone="green" />
+              <KpiCard icon={ArrowUpRight} label="Sorties du jour" value={`${totalSorties} lignes`} sub={`${sansDemandeCount} sans demande`} tone="red" />
+              <KpiCard icon={ArrowDownRight} label="Réceptions du jour" value={fnum(totalQteReceptions) + ' unités'} sub={`${receptions.length} ligne${receptions.length > 1 ? 's' : ''}`} tone="green" />
               <KpiCard icon={ClipboardList} label="Demandes" value={String(demandes.length)} sub={unservedDemandes.length > 0 ? `${unservedDemandes.length} non servie${unservedDemandes.length > 1 ? 's' : ''}` : 'Toutes servies'} tone={unservedDemandes.length > 0 ? 'gold' : 'green'} />
-              <KpiCard icon={ShieldAlert} label="Sans demande" value={String(sansDemandeCount)} sub={complianceOk ? 'Aucune anomalie' : `${fmoney(sansDemande.reduce((s, r) => s + (r.Montant || 0), 0))} DA`} tone={complianceOk ? 'green' : 'red'} />
+              <KpiCard icon={ShieldAlert} label="Sans demande" value={String(sansDemandeCount)} sub={complianceOk ? 'Aucune anomalie' : `${fnum(sansDemande.reduce((s, r) => s + (r.QteSortie || 0), 0))} unités`} tone={complianceOk ? 'green' : 'red'} />
             </div>
 
             {/* ── Unauthorized Sorties Table ── */}
@@ -357,7 +357,7 @@ export default function MagasinApp({ onBack, session, onLogout }) {
                       <input type="text" value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
                         placeholder="Rechercher…" style={{ padding: '5px 8px 5px 28px', borderRadius: 6, border: '1px solid #e0dbd4', fontSize: 11, width: 160 }} />
                     </div>
-                    <span style={{ fontSize: 10, color: C.red, fontWeight: 600 }}>{fmoney(sansDemande.reduce((s, r) => s + (r.Montant || 0), 0))} DA</span>
+                    <span style={{ fontSize: 10, color: C.red, fontWeight: 600 }}>{fnum(sansDemande.reduce((s, r) => s + (r.QteSortie || 0), 0))} unités</span>
                   </div>
                 </header>
                 <div style={{ overflowX: 'auto', maxHeight: 350, overflowY: 'auto' }}>
@@ -534,8 +534,8 @@ export default function MagasinApp({ onBack, session, onLogout }) {
                             <div style={{ background: '#fff', border: '1px solid #e0dbd4', borderRadius: 8, padding: '8px 12px', fontSize: 11, boxShadow: '0 4px 12px rgba(0,0,0,.1)' }}>
                               <div style={{ fontWeight: 600, marginBottom: 4 }}>{d?.fullDate || label}</div>
                               <div style={{ color: C.red }}>Sans demande: {d?.sansDemande}/{d?.total} ({d?.pct}%)</div>
-                              <div style={{ color: C.gold }}>Sorties: {fshort(d?.sorties)} DA</div>
-                              <div style={{ color: C.green }}>Réceptions: {fshort(d?.receptions)} DA</div>
+                              <div style={{ color: C.gold }}>Sorties: {fnum(d?.sorties)} unités</div>
+                              <div style={{ color: C.green }}>Réceptions: {fnum(d?.receptions)} unités</div>
                             </div>
                           );
                         }} />
