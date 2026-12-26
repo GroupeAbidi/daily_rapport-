@@ -138,7 +138,11 @@ export default function MagasinApp({ onBack, session, onLogout }) {
   const totalQteReceptions = receptions.reduce((s, r) => s + (r.QteRecue || 0), 0);
 
   const unservedDemandes = demandes.filter(d => d.QteSortieFaite === 0);
+  const servedDemandes = demandes.filter(d => d.QteSortieFaite > 0);
   const receptionsSansFacture = receptions.filter(r => !r.FactureFrs);
+  const receptionsAvecFacture = receptions.filter(r => !!r.FactureFrs);
+  const sortieCompliancePct = totalSorties > 0 ? Math.round(((totalSorties - sansDemandeCount) / totalSorties) * 100) : 100;
+  const receptionCompliancePct = receptions.length > 0 ? Math.round((receptionsAvecFacture.length / receptions.length) * 100) : 100;
 
   // Cost center breakdown
   const byCostCenter = useMemo(() => {
@@ -206,17 +210,6 @@ export default function MagasinApp({ onBack, session, onLogout }) {
     });
   }, [reports, allDates]);
 
-  // Filtered unauthorized sorties
-  const filteredSansDemande = useMemo(() => {
-    if (!searchQuery.trim()) return sansDemande;
-    const q = searchQuery.toLowerCase();
-    return sansDemande.filter(s =>
-      (s.Designation || '').toLowerCase().includes(q) ||
-      (s.Demandeur || '').toLowerCase().includes(q) ||
-      (s.CentreCout || '').toLowerCase().includes(q) ||
-      (s.NumSortie || '').toString().includes(q)
-    );
-  }, [sansDemande, searchQuery]);
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
@@ -337,130 +330,198 @@ export default function MagasinApp({ onBack, session, onLogout }) {
 
             {/* ── KPIs ── */}
             <div className="tres-kpi-row">
-              <KpiCard icon={ArrowUpRight} label="Sorties du jour" value={`${totalSorties} lignes`} sub={`${sansDemandeCount} sans demande`} tone="red" />
-              <KpiCard icon={ArrowDownRight} label="Réceptions du jour" value={fnum(totalQteReceptions) + ' unités'} sub={`${receptions.length} ligne${receptions.length > 1 ? 's' : ''}`} tone="green" />
-              <KpiCard icon={ClipboardList} label="Demandes" value={String(demandes.length)} sub={unservedDemandes.length > 0 ? `${unservedDemandes.length} non servie${unservedDemandes.length > 1 ? 's' : ''}` : 'Toutes servies'} tone={unservedDemandes.length > 0 ? 'gold' : 'green'} />
-              <KpiCard icon={ShieldAlert} label="Sans demande" value={String(sansDemandeCount)} sub={complianceOk ? 'Aucune anomalie' : `${fnum(sansDemande.reduce((s, r) => s + (r.QteSortie || 0), 0))} unités`} tone={complianceOk ? 'green' : 'red'} />
+              <KpiCard icon={ArrowUpRight} label="Sorties du jour" value={`${totalSorties} lignes`} sub={`${avecDemande.length} avec demande · ${sansDemandeCount} sans`} tone={complianceOk ? 'green' : 'red'} />
+              <KpiCard icon={ArrowDownRight} label="Réceptions du jour" value={`${receptions.length} lignes`} sub={`${receptionsAvecFacture.length} avec facture · ${receptionsSansFacture.length} sans`} tone={receptionsSansFacture.length === 0 ? 'green' : 'gold'} />
+              <KpiCard icon={ClipboardList} label="Demandes" value={String(demandes.length)} sub={`${servedDemandes.length} servie${servedDemandes.length > 1 ? 's' : ''} · ${unservedDemandes.length} en attente`} tone={unservedDemandes.length > 0 ? 'gold' : 'green'} />
+              <KpiCard icon={ShieldAlert} label="Conformité globale" value={sortieCompliancePct + '%'} sub={complianceOk ? 'Aucune anomalie' : `${sansDemandeCount} sortie${sansDemandeCount > 1 ? 's' : ''} non conforme${sansDemandeCount > 1 ? 's' : ''}`} tone={complianceOk ? 'green' : 'red'} />
             </div>
 
-            {/* ── Unauthorized Sorties Table ── */}
-            {sansDemande.length > 0 && (
-              <article className="panel" style={{ padding: 0, overflow: 'hidden' }}>
-                <header className="panel-header" style={{ padding: '14px 18px', background: '#fdf2f0' }}>
-                  <div>
-                    <span style={{ color: C.red, fontWeight: 700, fontSize: 10, textTransform: 'uppercase' }}>Anomalies</span>
-                    <h2 style={{ fontSize: 14, color: C.red }}>Sorties sans demande — {sansDemande.length} ligne{sansDemande.length > 1 ? 's' : ''}</h2>
+            {/* ── Compliance Progress Bars ── */}
+            <div className="panel" style={{ padding: '16px 20px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+                <ShieldCheck size={16} style={{ color: C.ink }} />
+                <span style={{ fontWeight: 700, fontSize: 13, color: C.ink }}>Tableau de conformité</span>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 16 }}>
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, fontWeight: 600, color: C.muted, marginBottom: 4 }}>
+                    <span>Sorties avec demande</span>
+                    <span style={{ color: complianceOk ? C.green : C.red }}>{avecDemande.length}/{totalSorties}</span>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <div style={{ position: 'relative' }}>
-                      <Search size={14} style={{ position: 'absolute', left: 8, top: 7, color: C.muted }} />
-                      <input type="text" value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
-                        placeholder="Rechercher…" style={{ padding: '5px 8px 5px 28px', borderRadius: 6, border: '1px solid #e0dbd4', fontSize: 11, width: 160 }} />
-                    </div>
-                    <span style={{ fontSize: 10, color: C.red, fontWeight: 600 }}>{fnum(sansDemande.reduce((s, r) => s + (r.QteSortie || 0), 0))} unités</span>
+                  <div style={{ height: 8, borderRadius: 4, background: '#f0ebe4', overflow: 'hidden' }}>
+                    <div style={{ height: '100%', borderRadius: 4, width: sortieCompliancePct + '%', background: sortieCompliancePct === 100 ? C.green : C.red, transition: 'width .4s ease' }} />
                   </div>
-                </header>
-                <div style={{ overflowX: 'auto', maxHeight: 350, overflowY: 'auto' }}>
-                  <table style={{ width: '100%', fontSize: 11, borderCollapse: 'collapse' }}>
-                    <thead>
-                      <tr style={{ borderBottom: '2px solid #f5c6cb', background: '#fef9f8' }}>
-                        {['N° Sortie', 'Date', 'Magasin', 'Article', 'Qté', 'Montant DA', 'Demandeur', 'Centre coût'].map(h => (
-                          <th key={h} style={{ padding: '8px 10px', textAlign: h === 'Qté' || h === 'Montant DA' ? 'right' : 'left', color: C.red, fontSize: 10, fontWeight: 600 }}>{h}</th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filteredSansDemande.map((s, i) => (
-                        <tr key={i} style={{ borderBottom: '1px solid #f0ebe4' }}>
+                </div>
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, fontWeight: 600, color: C.muted, marginBottom: 4 }}>
+                    <span>Réceptions avec facture</span>
+                    <span style={{ color: receptionCompliancePct === 100 ? C.green : C.gold }}>{receptionsAvecFacture.length}/{receptions.length}</span>
+                  </div>
+                  <div style={{ height: 8, borderRadius: 4, background: '#f0ebe4', overflow: 'hidden' }}>
+                    <div style={{ height: '100%', borderRadius: 4, width: receptionCompliancePct + '%', background: receptionCompliancePct === 100 ? C.green : C.gold, transition: 'width .4s ease' }} />
+                  </div>
+                </div>
+                <div>
+                  {(() => {
+                    const demandesPct = demandes.length > 0 ? Math.round((servedDemandes.length / demandes.length) * 100) : 100;
+                    return (<>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, fontWeight: 600, color: C.muted, marginBottom: 4 }}>
+                        <span>Demandes servies</span>
+                        <span style={{ color: demandesPct === 100 ? C.green : C.gold }}>{servedDemandes.length}/{demandes.length}</span>
+                      </div>
+                      <div style={{ height: 8, borderRadius: 4, background: '#f0ebe4', overflow: 'hidden' }}>
+                        <div style={{ height: '100%', borderRadius: 4, width: demandesPct + '%', background: demandesPct === 100 ? C.green : C.gold, transition: 'width .4s ease' }} />
+                      </div>
+                    </>);
+                  })()}
+                </div>
+              </div>
+            </div>
+
+            {/* ── Contrôle Sorties — full list ── */}
+            <article className="panel" style={{ padding: 0, overflow: 'hidden' }}>
+              <header className="panel-header" style={{ padding: '14px 18px', background: sansDemandeCount > 0 ? '#fdf2f0' : '#e8f5e9' }}>
+                <div>
+                  <span style={{ color: sansDemandeCount > 0 ? C.red : C.green, fontWeight: 700, fontSize: 10, textTransform: 'uppercase' }}>Contrôle sorties</span>
+                  <h2 style={{ fontSize: 14, color: sansDemandeCount > 0 ? C.red : C.green }}>Toutes les sorties — {totalSorties} lignes</h2>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <div style={{ position: 'relative' }}>
+                    <Search size={14} style={{ position: 'absolute', left: 8, top: 7, color: C.muted }} />
+                    <input type="text" value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
+                      placeholder="Rechercher…" style={{ padding: '5px 8px 5px 28px', borderRadius: 6, border: '1px solid #e0dbd4', fontSize: 11, width: 160 }} />
+                  </div>
+                  <span style={{ padding: '3px 10px', borderRadius: 8, fontSize: 10, fontWeight: 600, background: complianceOk ? '#c8e6c9' : '#f5c6cb', color: complianceOk ? C.green : C.red }}>
+                    {avecDemande.length} ✓ · {sansDemandeCount} ✗
+                  </span>
+                </div>
+              </header>
+              <div style={{ overflowX: 'auto', maxHeight: 400, overflowY: 'auto' }}>
+                <table style={{ width: '100%', fontSize: 11, borderCollapse: 'collapse' }}>
+                  <thead>
+                    <tr style={{ borderBottom: '2px solid #e8e2da', background: '#faf8f5' }}>
+                      {['Statut', 'N° Sortie', 'Date', 'Magasin', 'Article', 'Qté', 'Demandeur', 'Centre coût'].map(h => (
+                        <th key={h} style={{ padding: '8px 10px', textAlign: h === 'Qté' ? 'right' : h === 'Statut' ? 'center' : 'left', color: C.muted, fontSize: 10, fontWeight: 600 }}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(() => {
+                      const q = searchQuery.toLowerCase().trim();
+                      const filtered = q ? sorties.filter(s =>
+                        (s.Designation || '').toLowerCase().includes(q) ||
+                        (s.Demandeur || '').toLowerCase().includes(q) ||
+                        (s.CentreCout || '').toLowerCase().includes(q) ||
+                        (s.NumSortie || '').toString().includes(q)
+                      ) : sorties;
+                      return filtered.map((s, i) => (
+                        <tr key={i} style={{ borderBottom: '1px solid #f0ebe4', background: s.HasDemande ? 'transparent' : '#fef5f4' }}>
+                          <td style={{ padding: '6px 10px', textAlign: 'center' }}>
+                            {s.HasDemande
+                              ? <CheckCircle2 size={16} style={{ color: C.green }} />
+                              : <AlertTriangle size={16} style={{ color: C.red }} />
+                            }
+                          </td>
                           <td style={{ padding: '6px 10px', fontWeight: 600, color: C.ink }}>{s.NumSortie}</td>
                           <td style={{ padding: '6px 10px', color: C.muted }}>{s.DateSortie}</td>
                           <td style={{ padding: '6px 10px', color: '#5a524a' }}>{s.Magasin}</td>
                           <td style={{ padding: '6px 10px', color: '#5a524a', maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={s.Designation}>{s.Designation}</td>
                           <td style={{ padding: '6px 10px', textAlign: 'right', fontWeight: 600 }}>{fnum(s.QteSortie)}</td>
-                          <td style={{ padding: '6px 10px', textAlign: 'right', fontWeight: 600, color: C.red }}>{fmoney(s.Montant)}</td>
                           <td style={{ padding: '6px 10px', color: '#5a524a' }}>{s.Demandeur || '—'}</td>
                           <td style={{ padding: '6px 10px', color: '#5a524a' }}>{s.CentreCout || '—'}</td>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </article>
-            )}
+                      ));
+                    })()}
+                  </tbody>
+                </table>
+              </div>
+            </article>
 
-            {/* ── Unserved demandes ── */}
-            {unservedDemandes.length > 0 && (
-              <article className="panel" style={{ padding: 0, overflow: 'hidden' }}>
-                <header className="panel-header" style={{ padding: '14px 18px', background: '#fff8e1' }}>
-                  <div>
-                    <span style={{ color: C.gold, fontWeight: 700, fontSize: 10, textTransform: 'uppercase' }}>En attente</span>
-                    <h2 style={{ fontSize: 14, color: '#8d6e3f' }}>Demandes non servies — {unservedDemandes.length}</h2>
-                  </div>
-                </header>
-                <div style={{ overflowX: 'auto', maxHeight: 280, overflowY: 'auto' }}>
-                  <table style={{ width: '100%', fontSize: 11, borderCollapse: 'collapse' }}>
-                    <thead>
-                      <tr style={{ borderBottom: '2px solid #ffe082', background: '#fffde7' }}>
-                        {['N° Demande', 'Date', 'Demandeur', 'Entité', 'Article', 'Qté demandée', 'Qté restante'].map(h => (
-                          <th key={h} style={{ padding: '8px 10px', textAlign: h.startsWith('Qté') ? 'right' : 'left', color: '#8d6e3f', fontSize: 10, fontWeight: 600 }}>{h}</th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {unservedDemandes.map((d, i) => (
-                        <tr key={i} style={{ borderBottom: '1px solid #f0ebe4' }}>
-                          <td style={{ padding: '6px 10px', fontWeight: 600 }}>{d.NumDemande}</td>
-                          <td style={{ padding: '6px 10px', color: C.muted }}>{d.DateDemande}</td>
-                          <td style={{ padding: '6px 10px' }}>{d.Demandeur}</td>
-                          <td style={{ padding: '6px 10px' }}>{d.Entite || '—'}</td>
-                          <td style={{ padding: '6px 10px', maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={d.Designation}>{d.Designation}</td>
-                          <td style={{ padding: '6px 10px', textAlign: 'right', fontWeight: 600 }}>{fnum(d.QteDemandee)}</td>
-                          <td style={{ padding: '6px 10px', textAlign: 'right', fontWeight: 600, color: C.red }}>{fnum(d.QteRestante)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </article>
-            )}
-
-            {/* ── Supplier receptions ── */}
+            {/* ── Contrôle Réceptions — full list ── */}
             {receptions.length > 0 && (
               <article className="panel" style={{ padding: 0, overflow: 'hidden' }}>
-                <header className="panel-header" style={{ padding: '14px 18px' }}>
+                <header className="panel-header" style={{ padding: '14px 18px', background: receptionsSansFacture.length > 0 ? '#fff8e1' : '#e8f5e9' }}>
                   <div>
-                    <span>Réceptions</span>
-                    <h2>Réceptions par fournisseur</h2>
+                    <span style={{ color: receptionsSansFacture.length > 0 ? C.gold : C.green, fontWeight: 700, fontSize: 10, textTransform: 'uppercase' }}>Contrôle réceptions</span>
+                    <h2 style={{ fontSize: 14, color: receptionsSansFacture.length > 0 ? '#8d6e3f' : C.green }}>Toutes les réceptions — {receptions.length} lignes</h2>
                   </div>
-                  {receptionsSansFacture.length > 0 && (
-                    <span style={{ padding: '3px 10px', borderRadius: 8, fontSize: 10, fontWeight: 600, background: '#fff3cd', color: '#856404' }}>
-                      {receptionsSansFacture.length} sans facture
-                    </span>
-                  )}
+                  <span style={{ padding: '3px 10px', borderRadius: 8, fontSize: 10, fontWeight: 600, background: receptionsSansFacture.length === 0 ? '#c8e6c9' : '#fff3cd', color: receptionsSansFacture.length === 0 ? C.green : '#856404' }}>
+                    {receptionsAvecFacture.length} avec facture · {receptionsSansFacture.length} sans
+                  </span>
                 </header>
-                <div style={{ overflowX: 'auto', maxHeight: 300, overflowY: 'auto' }}>
+                <div style={{ overflowX: 'auto', maxHeight: 400, overflowY: 'auto' }}>
                   <table style={{ width: '100%', fontSize: 11, borderCollapse: 'collapse' }}>
                     <thead>
-                      <tr style={{ borderBottom: '2px solid #e8e2da' }}>
-                        {['Fournisseur', 'Lignes', 'Montant DA', 'Sans facture'].map(h => (
-                          <th key={h} style={{ padding: '8px 10px', textAlign: h === 'Fournisseur' ? 'left' : 'right', color: C.muted, fontSize: 10, fontWeight: 600 }}>{h}</th>
+                      <tr style={{ borderBottom: '2px solid #e8e2da', background: '#faf8f5' }}>
+                        {['Facture', 'Fournisseur', 'Article', 'Qté reçue', 'Montant DA', 'N° Facture'].map(h => (
+                          <th key={h} style={{ padding: '8px 10px', textAlign: h === 'Qté reçue' || h === 'Montant DA' ? 'right' : h === 'Facture' ? 'center' : 'left', color: C.muted, fontSize: 10, fontWeight: 600 }}>{h}</th>
                         ))}
                       </tr>
                     </thead>
                     <tbody>
-                      {byFournisseur.map((f, i) => (
-                        <tr key={i} style={{ borderBottom: '1px solid #f0ebe4' }}>
-                          <td style={{ padding: '6px 10px', fontWeight: 500 }}>{f.name}</td>
-                          <td style={{ padding: '6px 10px', textAlign: 'right' }}>{f.count}</td>
-                          <td style={{ padding: '6px 10px', textAlign: 'right', fontWeight: 600, color: C.green }}>{fmoney(f.montant)}</td>
-                          <td style={{ padding: '6px 10px', textAlign: 'right' }}>
-                            {f.sansFacture > 0
-                              ? <span style={{ padding: '2px 6px', borderRadius: 6, fontSize: 10, background: '#fff3cd', color: '#856404', fontWeight: 600 }}>{f.sansFacture}</span>
-                              : <span style={{ color: C.green, fontSize: 10 }}>✓</span>
+                      {receptions.map((r, i) => (
+                        <tr key={i} style={{ borderBottom: '1px solid #f0ebe4', background: r.FactureFrs ? 'transparent' : '#fffde7' }}>
+                          <td style={{ padding: '6px 10px', textAlign: 'center' }}>
+                            {r.FactureFrs
+                              ? <CheckCircle2 size={16} style={{ color: C.green }} />
+                              : <AlertTriangle size={16} style={{ color: '#c99715' }} />
                             }
                           </td>
+                          <td style={{ padding: '6px 10px', fontWeight: 500 }}>{r.Fournisseur || '—'}</td>
+                          <td style={{ padding: '6px 10px', color: '#5a524a', maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={r.Designation}>{r.Designation}</td>
+                          <td style={{ padding: '6px 10px', textAlign: 'right', fontWeight: 600, color: C.green }}>{fnum(r.QteRecue)}</td>
+                          <td style={{ padding: '6px 10px', textAlign: 'right', fontWeight: 600 }}>{fmoney(r.Montant)}</td>
+                          <td style={{ padding: '6px 10px', color: r.FactureFrs ? '#5a524a' : C.red, fontWeight: r.FactureFrs ? 400 : 600 }}>{r.FactureFrs || 'Manquante'}</td>
                         </tr>
                       ))}
+                    </tbody>
+                  </table>
+                </div>
+              </article>
+            )}
+
+            {/* ── Demandes — full control ── */}
+            {demandes.length > 0 && (
+              <article className="panel" style={{ padding: 0, overflow: 'hidden' }}>
+                <header className="panel-header" style={{ padding: '14px 18px', background: unservedDemandes.length > 0 ? '#fff8e1' : '#e8f5e9' }}>
+                  <div>
+                    <span style={{ color: unservedDemandes.length > 0 ? C.gold : C.green, fontWeight: 700, fontSize: 10, textTransform: 'uppercase' }}>Contrôle demandes</span>
+                    <h2 style={{ fontSize: 14, color: unservedDemandes.length > 0 ? '#8d6e3f' : C.green }}>Toutes les demandes — {demandes.length} lignes</h2>
+                  </div>
+                  <span style={{ padding: '3px 10px', borderRadius: 8, fontSize: 10, fontWeight: 600, background: unservedDemandes.length === 0 ? '#c8e6c9' : '#fff3cd', color: unservedDemandes.length === 0 ? C.green : '#856404' }}>
+                    {servedDemandes.length} servies · {unservedDemandes.length} en attente
+                  </span>
+                </header>
+                <div style={{ overflowX: 'auto', maxHeight: 400, overflowY: 'auto' }}>
+                  <table style={{ width: '100%', fontSize: 11, borderCollapse: 'collapse' }}>
+                    <thead>
+                      <tr style={{ borderBottom: '2px solid #e8e2da', background: '#faf8f5' }}>
+                        {['Statut', 'N° Demande', 'Date', 'Demandeur', 'Article', 'Qté demandée', 'Qté servie', 'Qté restante'].map(h => (
+                          <th key={h} style={{ padding: '8px 10px', textAlign: h.startsWith('Qté') ? 'right' : h === 'Statut' ? 'center' : 'left', color: C.muted, fontSize: 10, fontWeight: 600 }}>{h}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {demandes.map((d, i) => {
+                        const served = d.QteSortieFaite > 0;
+                        return (
+                          <tr key={i} style={{ borderBottom: '1px solid #f0ebe4', background: served ? 'transparent' : '#fffde7' }}>
+                            <td style={{ padding: '6px 10px', textAlign: 'center' }}>
+                              {served
+                                ? <CheckCircle2 size={16} style={{ color: C.green }} />
+                                : <AlertTriangle size={16} style={{ color: '#c99715' }} />
+                              }
+                            </td>
+                            <td style={{ padding: '6px 10px', fontWeight: 600 }}>{d.NumDemande}</td>
+                            <td style={{ padding: '6px 10px', color: C.muted }}>{d.DateDemande}</td>
+                            <td style={{ padding: '6px 10px' }}>{d.Demandeur}</td>
+                            <td style={{ padding: '6px 10px', maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={d.Designation}>{d.Designation}</td>
+                            <td style={{ padding: '6px 10px', textAlign: 'right', fontWeight: 600 }}>{fnum(d.QteDemandee)}</td>
+                            <td style={{ padding: '6px 10px', textAlign: 'right', fontWeight: 600, color: served ? C.green : C.muted }}>{fnum(d.QteSortieFaite)}</td>
+                            <td style={{ padding: '6px 10px', textAlign: 'right', fontWeight: 600, color: d.QteRestante > 0 ? C.red : C.green }}>{fnum(d.QteRestante)}</td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
