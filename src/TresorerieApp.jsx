@@ -1084,8 +1084,12 @@ function TresDashboard({ session, onLogout, onBack }) {
         // Caisse Manager report
         if (json.schema === 'caisse-manager-v1') {
           const dateLabel = parseDateLabel(json.report_date);
+          const filteredLignes = (json.lignes || []).filter(l =>
+            l.solde_caisses !== 0 || l.logiciel !== 0 || l.coffre !== 0 || l.fonds_roulement !== 0
+          );
+          const filtered = { ...json, lignes: filteredLignes, report_date: dateLabel };
           const without = newCaisses.filter(r => r.report_date !== dateLabel);
-          newCaisses = [...without, { ...json, report_date: dateLabel }]
+          newCaisses = [...without, filtered]
             .sort((a, b) => a.report_date.localeCompare(b.report_date));
           caisseAdded++;
           continue;
