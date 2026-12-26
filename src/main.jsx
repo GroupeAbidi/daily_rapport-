@@ -2,6 +2,7 @@ import React, { Component, useEffect, useState } from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App.jsx';
 import TresorerieApp from './TresorerieApp.jsx';
+import MagasinApp from './MagasinApp.jsx';
 import Portal from './Portal.jsx';
 import { cloudEnabled, cloudSignIn, cloudLoadSession, cloudSignOut } from './lib/supabase.js';
 import { loadLocalSession, saveLocalSession } from './lib/localStore.js';
@@ -65,6 +66,8 @@ function Root() {
     <ErrorBoundary onReset={() => setModule(null)}>
       {module === 'tresorerie'
         ? <TresorerieApp onBack={() => setModule(null)} session={tresSession} onLogout={logout} />
+        : module === 'magasin'
+        ? <MagasinApp onBack={() => setModule(null)} session={tresSession} onLogout={logout} />
         : <App onBack={() => setModule(null)} session={appSession} onLogout={logout} />}
     </ErrorBoundary>
   );

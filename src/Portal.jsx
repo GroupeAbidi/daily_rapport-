@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronRight, Factory, Landmark, LogOut, PackageCheck, RefreshCw, Scale, ShieldCheck, TrendingUp, UserRound, Wheat } from 'lucide-react';
+import { ChevronRight, Factory, Landmark, LogOut, Package, PackageCheck, RefreshCw, Scale, ShieldCheck, TrendingUp, UserRound, Wheat } from 'lucide-react';
 import { Brand } from './components.jsx';
 
 export default function Portal({ onSelect, session, onLogin, onLogout }) {
@@ -50,7 +50,7 @@ export default function Portal({ onSelect, session, onLogin, onLogout }) {
           <section className="lp-card">
             <div className="lp-card-eyebrow"><ShieldCheck size={15}/> Accès sécurisé</div>
             <h2 className="lp-card-title">Connexion</h2>
-            <p className="lp-card-sub">Minoterie · Trésorerie · Suivi financier</p>
+            <p className="lp-card-sub">Minoterie · Trésorerie · Magasin</p>
 
             <form onSubmit={submit} className="login-form">
               <label>Email<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="vous@entreprise.dz" required /></label>
@@ -68,6 +68,7 @@ export default function Portal({ onSelect, session, onLogin, onLogout }) {
   const apps = [
     { key: 'minoterie', icon: Wheat, label: 'Minoterie', description: 'Rapport journalier · Production · Blé · Ventes · Encaissements', tone: 'red' },
     { key: 'tresorerie', icon: Landmark, label: 'Trésorerie', description: 'Suivi de trésorerie · Banques · Flux financiers', tone: 'blue' },
+    { key: 'magasin', icon: Package, label: 'Magasin', description: 'Rapport magasin · Stocks · Entrées · Sorties', tone: 'gold' },
   ];
 
   return (

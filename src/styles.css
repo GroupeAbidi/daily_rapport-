@@ -447,9 +447,11 @@ td { color: #4b423d; }
 .portal-app-btn:hover, .portal-app-btn.hovered { transform: translateY(-2px); background: rgba(255,255,255,.095); }
 .portal-app-btn.tone-red:hover { border-color: rgba(201,151,21,.4); }
 .portal-app-btn.tone-blue:hover { border-color: rgba(63,111,104,.55); }
+.portal-app-btn.tone-gold:hover { border-color: rgba(201,151,21,.55); }
 .portal-app-icon { width: 46px; height: 46px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 13px; }
 .portal-app-btn.tone-red .portal-app-icon { color: #e1a847; background: rgba(201,151,21,.13); }
 .portal-app-btn.tone-blue .portal-app-icon { color: #7ecbc4; background: rgba(63,111,104,.18); }
+.portal-app-btn.tone-gold .portal-app-icon { color: #e1a847; background: rgba(201,151,21,.15); }
 .portal-app-copy { flex: 1; min-width: 0; }
 .portal-app-copy strong { display: block; font-size: 14px; }
 .portal-app-copy small { display: block; margin-top: 4px; color: #b4a79f; font-size: 10px; line-height: 1.5; }
