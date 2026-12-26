@@ -60,7 +60,7 @@ function Root() {
   if (!module) return <Portal onSelect={setModule} session={session} onLogin={login} onLogout={logout} />;
 
   const appSession = session;
-  const tresSession = { email: session.profile.email, full_name: session.profile.full_name, role: session.profile.role };
+  const tresSession = { email: session.profile.email, full_name: session.profile.full_name, role: session.profile.role, userId: session.profile?.id || session.user?.id || null };
 
   return (
     <ErrorBoundary onReset={() => setModule(null)}>

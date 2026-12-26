@@ -73,14 +73,16 @@ export default function MagasinApp({ onBack, session, onLogout }) {
   const [importToast, setImportToast] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [collapsed, setCollapsed] = useState({});
+  const [cloudStatus, setCloudStatus] = useState(cloudEnabled ? 'loading' : 'off');
   const toggle = (key) => setCollapsed(prev => ({ ...prev, [key]: !prev[key] }));
   const importRef = useRef();
 
   useEffect(() => { saveStore(reports); }, [reports]);
 
   useEffect(() => {
-    if (!cloudEnabled) return;
+    if (!cloudEnabled) { setCloudStatus('off'); return; }
     loadMagasinReports().then(cloudData => {
+      setCloudStatus('connected');
       if (cloudData.length > 0) {
         setReports(prev => {
           const merged = [...prev];
@@ -93,7 +95,7 @@ export default function MagasinApp({ onBack, session, onLogout }) {
           return merged;
         });
       }
-    }).catch(err => console.error('Magasin cloud load failed:', err));
+    }).catch(err => { console.error('Magasin cloud load failed:', err); setCloudStatus('error'); });
   }, []);
 
   const allDates = useMemo(() =>
@@ -146,7 +148,7 @@ export default function MagasinApp({ onBack, session, onLogout }) {
     if (added > 0 && !selectedDate) setSelectedDate(null);
 
     if (cloudEnabled && toSync.length > 0) {
-      const userId = session?.profile?.id || session?.user?.id || null;
+      const userId = session?.userId || null;
       Promise.all(toSync.map(r => upsertMagasinReport(r, userId)))
         .then(() => setImportToast(prev => prev ? { ...prev, msg: prev.msg + ' · ☁️ Synchronisé' } : prev))
         .catch(err => console.error('Magasin cloud sync failed:', err));
@@ -280,6 +282,9 @@ export default function MagasinApp({ onBack, session, onLogout }) {
             </button>
           )}
           <input ref={importRef} type="file" accept=".json" multiple hidden onChange={handleImport} />
+          <span style={{ padding: '2px 8px', borderRadius: 6, fontSize: 9, fontWeight: 600, background: cloudStatus === 'connected' ? '#c8e6c9' : cloudStatus === 'error' ? '#f5c6cb' : cloudStatus === 'loading' ? '#fff3cd' : '#e0dbd4', color: cloudStatus === 'connected' ? '#2d5f4a' : cloudStatus === 'error' ? '#7a3024' : '#5a524a' }}>
+            {cloudStatus === 'connected' ? '☁️ Cloud' : cloudStatus === 'error' ? '⚠️ Hors ligne' : cloudStatus === 'loading' ? '⏳ Connexion…' : '💾 Local'}
+          </span>
           <div className="user-chip">
             <div><strong>{session?.full_name || 'Utilisateur'}</strong><small>{session?.role === 'ANALYST' ? 'Analyste' : 'Manager'}</small></div>
             <span>{(session?.full_name || 'U').charAt(0)}</span>
