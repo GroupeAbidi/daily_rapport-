@@ -130,6 +130,51 @@ on public.treasury_reports for delete
 to authenticated
 using (public.is_analyst());
 
+-- ── Magasin reports ──────────────────────────────────────────────────────────
+
+create table if not exists public.magasin_reports (
+  id uuid primary key default gen_random_uuid(),
+  report_date date not null unique,
+  source text not null default '',
+  sorties jsonb not null default '[]'::jsonb,
+  receptions jsonb not null default '[]'::jsonb,
+  demandes jsonb not null default '[]'::jsonb,
+  totals jsonb not null default '{}'::jsonb,
+  created_by uuid references auth.users(id),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists magasin_reports_date_idx
+  on public.magasin_reports(report_date desc);
+
+alter table public.magasin_reports enable row level security;
+
+drop policy if exists "magasin_read" on public.magasin_reports;
+create policy "magasin_read"
+on public.magasin_reports for select
+to authenticated
+using (true);
+
+drop policy if exists "magasin_insert" on public.magasin_reports;
+create policy "magasin_insert"
+on public.magasin_reports for insert
+to authenticated
+with check (true);
+
+drop policy if exists "magasin_update" on public.magasin_reports;
+create policy "magasin_update"
+on public.magasin_reports for update
+to authenticated
+using (true)
+with check (true);
+
+drop policy if exists "magasin_delete" on public.magasin_reports;
+create policy "magasin_delete"
+on public.magasin_reports for delete
+to authenticated
+using (public.is_analyst());
+
 -- AFTER creating the two users in Supabase Authentication > Users,
 -- replace the email addresses below and execute these statements.
 --

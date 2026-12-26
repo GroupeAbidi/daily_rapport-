@@ -10,6 +10,7 @@ import {
   Area, AreaChart, Bar, BarChart, CartesianGrid, Cell,
   Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
+import { cloudEnabled, loadMagasinReports, upsertMagasinReport, deleteMagasinReports } from './lib/supabaseMagasin.js';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 const LS_KEY = 'mag_stock_reports';
@@ -77,12 +78,43 @@ export default function MagasinApp({ onBack, session, onLogout }) {
 
   useEffect(() => { saveStore(reports); }, [reports]);
 
+  useEffect(() => {
+    if (!cloudEnabled) return;
+    loadMagasinReports().then(cloudData => {
+      if (cloudData.length > 0) {
+        setReports(prev => {
+          const merged = [...prev];
+          cloudData.forEach(cr => {
+            const idx = merged.findIndex(r => r.date === cr.date);
+            if (idx >= 0) merged[idx] = { ...merged[idx], ...cr };
+            else merged.push(cr);
+          });
+          merged.sort((a, b) => a.date.localeCompare(b.date));
+          return merged;
+        });
+      }
+    }).catch(err => console.error('Magasin cloud load failed:', err));
+  }, []);
+
   const allDates = useMemo(() =>
     [...new Set(reports.map(r => r.date))].sort(), [reports]);
 
   const latestDate = allDates[allDates.length - 1] || null;
   const activeDate = selectedDate || latestDate;
-  const report = reports.find(r => r.date === activeDate) || null;
+  const isAllDates = activeDate === 'ALL';
+
+  const mergedReport = useMemo(() => {
+    if (!isAllDates || reports.length === 0) return null;
+    return {
+      date: 'ALL',
+      sorties: reports.flatMap(r => r.sorties || []),
+      receptions: reports.flatMap(r => r.receptions || []),
+      demandes: reports.flatMap(r => r.demandes || []),
+      totals: {},
+    };
+  }, [isAllDates, reports]);
+
+  const report = isAllDates ? mergedReport : (reports.find(r => r.date === activeDate) || null);
 
   const isAnalyst = session?.role === 'ANALYST';
 
@@ -94,6 +126,7 @@ export default function MagasinApp({ onBack, session, onLogout }) {
 
     let added = 0, errors = 0;
     const newReports = [...reports];
+    const toSync = [];
 
     for (const file of files) {
       try {
@@ -103,6 +136,7 @@ export default function MagasinApp({ onBack, session, onLogout }) {
         const idx = newReports.findIndex(r => r.date === json.date);
         if (idx >= 0) newReports[idx] = json;
         else newReports.push(json);
+        toSync.push(json);
         added++;
       } catch { errors++; }
     }
@@ -110,15 +144,26 @@ export default function MagasinApp({ onBack, session, onLogout }) {
     newReports.sort((a, b) => a.date.localeCompare(b.date));
     setReports(newReports);
     if (added > 0 && !selectedDate) setSelectedDate(null);
+
+    if (cloudEnabled && toSync.length > 0) {
+      const userId = session?.profile?.id || session?.user?.id || null;
+      Promise.all(toSync.map(r => upsertMagasinReport(r, userId)))
+        .then(() => setImportToast(prev => prev ? { ...prev, msg: prev.msg + ' · ☁️ Synchronisé' } : prev))
+        .catch(err => console.error('Magasin cloud sync failed:', err));
+    }
+
     setImportToast({
       type: errors > 0 ? 'warning' : 'success',
       msg: `${added} fichier${added > 1 ? 's' : ''} importé${added > 1 ? 's' : ''}${errors > 0 ? ` · ${errors} erreur${errors > 1 ? 's' : ''}` : ''}`,
     });
-    setTimeout(() => setImportToast(null), 4000);
-  }, [reports, selectedDate]);
+    setTimeout(() => setImportToast(null), 5000);
+  }, [reports, selectedDate, session]);
 
-  const handleReset = () => {
+  const handleReset = async () => {
     if (!window.confirm('Supprimer toutes les données magasin ?')) return;
+    if (cloudEnabled) {
+      try { await deleteMagasinReports(); } catch (err) { console.error('Cloud delete failed:', err); }
+    }
     setReports([]);
     setSelectedDate(null);
   };
@@ -270,8 +315,8 @@ export default function MagasinApp({ onBack, session, onLogout }) {
             {/* ── Hero ── */}
             <section className="tres-hero">
               <div className="tres-hero-copy">
-                <span className="eyebrow"><CalendarDays size={13} /> Rapport du {activeDate}</span>
-                <h1>Magasin — contrôle journalier</h1>
+                <span className="eyebrow"><CalendarDays size={13} /> {isAllDates ? `Tous les jours · ${allDates.length} rapport${allDates.length > 1 ? 's' : ''}` : `Rapport du ${activeDate}`}</span>
+                <h1>Magasin — {isAllDates ? 'contrôle global' : 'contrôle journalier'}</h1>
                 <p>Sorties · Réceptions · Demandes · {report.source || 'STK_GROUPE_2026'}</p>
               </div>
               <div className="tres-hero-right">
@@ -287,7 +332,8 @@ export default function MagasinApp({ onBack, session, onLogout }) {
                     <label htmlFor="mag-date-select"><CalendarDays size={12} /> Date :</label>
                     <div className="tres-date-select-wrap">
                       <select id="mag-date-select" className="tres-date-select" value={activeDate || ''}
-                        onChange={e => setSelectedDate(e.target.value === latestDate ? null : e.target.value || null)}>
+                        onChange={e => { const v = e.target.value; setSelectedDate(v === latestDate ? null : v || null); }}>
+                        <option value="ALL">📋 Tous les jours ({allDates.length})</option>
                         {[...allDates].reverse().map(d => (
                           <option key={d} value={d}>{d}{d === latestDate ? '  ✓ Dernier' : ''}</option>
                         ))}
@@ -319,7 +365,7 @@ export default function MagasinApp({ onBack, session, onLogout }) {
                 </div>
                 <div style={{ fontSize: 11, color: complianceOk ? '#388e3c' : '#c0392b', marginTop: 2 }}>
                   {complianceOk
-                    ? `${totalSorties} sortie${totalSorties > 1 ? 's' : ''} vérifiée${totalSorties > 1 ? 's' : ''} · ${activeDate}`
+                    ? `${totalSorties} sortie${totalSorties > 1 ? 's' : ''} vérifiée${totalSorties > 1 ? 's' : ''} · ${isAllDates ? allDates.length + ' jours' : activeDate}`
                     : `${totalSorties - sansDemandeCount} conforme${totalSorties - sansDemandeCount > 1 ? 's' : ''} sur ${totalSorties} · Stock sorti sans autorisation formelle`
                   }
                 </div>
