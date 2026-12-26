@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle, ArrowLeft, ArrowDownRight, ArrowUpRight,
-  Building2, CalendarDays, CheckCircle2, ChevronRight, ClipboardList,
+  Building2, CalendarDays, CheckCircle2, ChevronDown, ChevronRight, ClipboardList,
   Eye, EyeOff, FileText, LogOut, Package, PackageCheck, RefreshCw,
   Search, ShieldAlert, ShieldCheck, Trash2, TrendingDown, TrendingUp,
   Truck, Upload, UserRound, Wallet, X, Zap,
@@ -71,6 +71,8 @@ export default function MagasinApp({ onBack, session, onLogout }) {
   const [selectedDate, setSelectedDate] = useState(null);
   const [importToast, setImportToast] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [collapsed, setCollapsed] = useState({});
+  const toggle = (key) => setCollapsed(prev => ({ ...prev, [key]: !prev[key] }));
   const importRef = useRef();
 
   useEffect(() => { saveStore(reports); }, [reports]);
@@ -380,23 +382,28 @@ export default function MagasinApp({ onBack, session, onLogout }) {
 
             {/* ── Contrôle Sorties — full list ── */}
             <article className="panel" style={{ padding: 0, overflow: 'hidden' }}>
-              <header className="panel-header" style={{ padding: '14px 18px', background: sansDemandeCount > 0 ? '#fdf2f0' : '#e8f5e9' }}>
-                <div>
-                  <span style={{ color: sansDemandeCount > 0 ? C.red : C.green, fontWeight: 700, fontSize: 10, textTransform: 'uppercase' }}>Contrôle sorties</span>
-                  <h2 style={{ fontSize: 14, color: sansDemandeCount > 0 ? C.red : C.green }}>Toutes les sorties — {totalSorties} lignes</h2>
+              <header className="panel-header" style={{ padding: '14px 18px', background: sansDemandeCount > 0 ? '#fdf2f0' : '#e8f5e9', cursor: 'pointer' }} onClick={() => toggle('sorties')}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <ChevronDown size={16} style={{ color: C.muted, transition: 'transform .2s', transform: collapsed.sorties ? 'rotate(-90deg)' : 'rotate(0)' }} />
+                  <div>
+                    <span style={{ color: sansDemandeCount > 0 ? C.red : C.green, fontWeight: 700, fontSize: 10, textTransform: 'uppercase' }}>Contrôle sorties</span>
+                    <h2 style={{ fontSize: 14, color: sansDemandeCount > 0 ? C.red : C.green }}>Toutes les sorties — {totalSorties} lignes</h2>
+                  </div>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <div style={{ position: 'relative' }}>
-                    <Search size={14} style={{ position: 'absolute', left: 8, top: 7, color: C.muted }} />
-                    <input type="text" value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
-                      placeholder="Rechercher…" style={{ padding: '5px 8px 5px 28px', borderRadius: 6, border: '1px solid #e0dbd4', fontSize: 11, width: 160 }} />
-                  </div>
+                  {!collapsed.sorties && (
+                    <div style={{ position: 'relative' }} onClick={e => e.stopPropagation()}>
+                      <Search size={14} style={{ position: 'absolute', left: 8, top: 7, color: C.muted }} />
+                      <input type="text" value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
+                        placeholder="Rechercher…" style={{ padding: '5px 8px 5px 28px', borderRadius: 6, border: '1px solid #e0dbd4', fontSize: 11, width: 160 }} />
+                    </div>
+                  )}
                   <span style={{ padding: '3px 10px', borderRadius: 8, fontSize: 10, fontWeight: 600, background: complianceOk ? '#c8e6c9' : '#f5c6cb', color: complianceOk ? C.green : C.red }}>
                     {avecDemande.length} ✓ · {sansDemandeCount} ✗
                   </span>
                 </div>
               </header>
-              <div style={{ overflowX: 'auto', maxHeight: 400, overflowY: 'auto' }}>
+              {!collapsed.sorties && <div style={{ overflowX: 'auto', maxHeight: 400, overflowY: 'auto' }}>
                 <table style={{ width: '100%', fontSize: 11, borderCollapse: 'collapse' }}>
                   <thead>
                     <tr style={{ borderBottom: '2px solid #e8e2da', background: '#faf8f5' }}>
@@ -434,22 +441,25 @@ export default function MagasinApp({ onBack, session, onLogout }) {
                     })()}
                   </tbody>
                 </table>
-              </div>
+              </div>}
             </article>
 
             {/* ── Contrôle Réceptions — full list ── */}
             {receptions.length > 0 && (
               <article className="panel" style={{ padding: 0, overflow: 'hidden' }}>
-                <header className="panel-header" style={{ padding: '14px 18px', background: receptionsSansFacture.length > 0 ? '#fff8e1' : '#e8f5e9' }}>
-                  <div>
-                    <span style={{ color: receptionsSansFacture.length > 0 ? C.gold : C.green, fontWeight: 700, fontSize: 10, textTransform: 'uppercase' }}>Contrôle réceptions</span>
-                    <h2 style={{ fontSize: 14, color: receptionsSansFacture.length > 0 ? '#8d6e3f' : C.green }}>Toutes les réceptions — {receptions.length} lignes</h2>
+                <header className="panel-header" style={{ padding: '14px 18px', background: receptionsSansFacture.length > 0 ? '#fff8e1' : '#e8f5e9', cursor: 'pointer' }} onClick={() => toggle('receptions')}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <ChevronDown size={16} style={{ color: C.muted, transition: 'transform .2s', transform: collapsed.receptions ? 'rotate(-90deg)' : 'rotate(0)' }} />
+                    <div>
+                      <span style={{ color: receptionsSansFacture.length > 0 ? C.gold : C.green, fontWeight: 700, fontSize: 10, textTransform: 'uppercase' }}>Contrôle réceptions</span>
+                      <h2 style={{ fontSize: 14, color: receptionsSansFacture.length > 0 ? '#8d6e3f' : C.green }}>Toutes les réceptions — {receptions.length} lignes</h2>
+                    </div>
                   </div>
                   <span style={{ padding: '3px 10px', borderRadius: 8, fontSize: 10, fontWeight: 600, background: receptionsSansFacture.length === 0 ? '#c8e6c9' : '#fff3cd', color: receptionsSansFacture.length === 0 ? C.green : '#856404' }}>
                     {receptionsAvecFacture.length} avec facture · {receptionsSansFacture.length} sans
                   </span>
                 </header>
-                <div style={{ overflowX: 'auto', maxHeight: 400, overflowY: 'auto' }}>
+                {!collapsed.receptions && <div style={{ overflowX: 'auto', maxHeight: 400, overflowY: 'auto' }}>
                   <table style={{ width: '100%', fontSize: 11, borderCollapse: 'collapse' }}>
                     <thead>
                       <tr style={{ borderBottom: '2px solid #e8e2da', background: '#faf8f5' }}>
@@ -476,23 +486,26 @@ export default function MagasinApp({ onBack, session, onLogout }) {
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </div>}
               </article>
             )}
 
             {/* ── Demandes — full control ── */}
             {demandes.length > 0 && (
               <article className="panel" style={{ padding: 0, overflow: 'hidden' }}>
-                <header className="panel-header" style={{ padding: '14px 18px', background: unservedDemandes.length > 0 ? '#fff8e1' : '#e8f5e9' }}>
-                  <div>
-                    <span style={{ color: unservedDemandes.length > 0 ? C.gold : C.green, fontWeight: 700, fontSize: 10, textTransform: 'uppercase' }}>Contrôle demandes</span>
-                    <h2 style={{ fontSize: 14, color: unservedDemandes.length > 0 ? '#8d6e3f' : C.green }}>Toutes les demandes — {demandes.length} lignes</h2>
+                <header className="panel-header" style={{ padding: '14px 18px', background: unservedDemandes.length > 0 ? '#fff8e1' : '#e8f5e9', cursor: 'pointer' }} onClick={() => toggle('demandes')}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <ChevronDown size={16} style={{ color: C.muted, transition: 'transform .2s', transform: collapsed.demandes ? 'rotate(-90deg)' : 'rotate(0)' }} />
+                    <div>
+                      <span style={{ color: unservedDemandes.length > 0 ? C.gold : C.green, fontWeight: 700, fontSize: 10, textTransform: 'uppercase' }}>Contrôle demandes</span>
+                      <h2 style={{ fontSize: 14, color: unservedDemandes.length > 0 ? '#8d6e3f' : C.green }}>Toutes les demandes — {demandes.length} lignes</h2>
+                    </div>
                   </div>
                   <span style={{ padding: '3px 10px', borderRadius: 8, fontSize: 10, fontWeight: 600, background: unservedDemandes.length === 0 ? '#c8e6c9' : '#fff3cd', color: unservedDemandes.length === 0 ? C.green : '#856404' }}>
                     {servedDemandes.length} servies · {unservedDemandes.length} en attente
                   </span>
                 </header>
-                <div style={{ overflowX: 'auto', maxHeight: 400, overflowY: 'auto' }}>
+                {!collapsed.demandes && <div style={{ overflowX: 'auto', maxHeight: 400, overflowY: 'auto' }}>
                   <table style={{ width: '100%', fontSize: 11, borderCollapse: 'collapse' }}>
                     <thead>
                       <tr style={{ borderBottom: '2px solid #e8e2da', background: '#faf8f5' }}>
@@ -524,21 +537,24 @@ export default function MagasinApp({ onBack, session, onLogout }) {
                       })}
                     </tbody>
                   </table>
-                </div>
+                </div>}
               </article>
             )}
 
             {/* ── Cross-dock ── */}
             {crossDock.length > 0 && (
               <article className="panel" style={{ padding: 0, overflow: 'hidden' }}>
-                <header className="panel-header" style={{ padding: '14px 18px', background: '#e3f2fd' }}>
-                  <div>
-                    <span style={{ color: C.blue, fontWeight: 700, fontSize: 10, textTransform: 'uppercase' }}>Attention</span>
-                    <h2 style={{ fontSize: 14, color: C.blue }}>Articles reçus et sortis le même jour — {crossDock.length}</h2>
+                <header className="panel-header" style={{ padding: '14px 18px', background: '#e3f2fd', cursor: 'pointer' }} onClick={() => toggle('crossdock')}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <ChevronDown size={16} style={{ color: C.muted, transition: 'transform .2s', transform: collapsed.crossdock ? 'rotate(-90deg)' : 'rotate(0)' }} />
+                    <div>
+                      <span style={{ color: C.blue, fontWeight: 700, fontSize: 10, textTransform: 'uppercase' }}>Attention</span>
+                      <h2 style={{ fontSize: 14, color: C.blue }}>Articles reçus et sortis le même jour — {crossDock.length}</h2>
+                    </div>
                   </div>
                   <small style={{ color: C.blue }}>Cross-dock / pas de stock réel</small>
                 </header>
-                <div style={{ overflowX: 'auto', maxHeight: 250, overflowY: 'auto' }}>
+                {!collapsed.crossdock && <div style={{ overflowX: 'auto', maxHeight: 250, overflowY: 'auto' }}>
                   <table style={{ width: '100%', fontSize: 11, borderCollapse: 'collapse' }}>
                     <thead>
                       <tr style={{ borderBottom: '2px solid #bbdefb' }}>
@@ -560,7 +576,7 @@ export default function MagasinApp({ onBack, session, onLogout }) {
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </div>}
               </article>
             )}
 
