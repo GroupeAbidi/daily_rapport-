@@ -13,11 +13,6 @@ import {
   Scatter, ScatterChart, Tooltip, XAxis, YAxis, ZAxis,
 } from 'recharts';
 
-const DEMO_ACCOUNTS = {
-  analyst: { email: 'analyste@abidi.demo', password: 'demo1234', full_name: 'Analyste ABIDI', role: 'ANALYST' },
-  manager: { email: 'manager@abidi.demo', password: 'demo1234', full_name: 'Manager ABIDI', role: 'MANAGER' },
-};
-
 // ── Formatters ──────────────────────────────────────────────────────────────
 
 const fmoney = (n) => {
@@ -354,86 +349,20 @@ function EntityDetailView({ entity, color, trendData = [], onBack }) {
 
 // ── Login ───────────────────────────────────────────────────────────────────
 
-function TresLogin({ busy, onLogin, onBack }) {
-  const [error, setError] = useState('');
-  const demoLogin = async (kind) => {
-    setError('');
-    try { await onLogin(DEMO_ACCOUNTS[kind]); }
-    catch (err) { setError(err.message || 'Connexion impossible.'); }
-  };
+function TresLogin({ onBack }) {
   return (
     <main className="login-page">
-      {/* Background orbs */}
       <div className="lp-orb lp-orb-1" />
       <div className="lp-orb lp-orb-2" />
       <div className="lp-orb lp-orb-3" />
-
-      {/* Left — branding panel */}
-      <div className="lp-brand-panel">
-        <div className="lp-brand-inner">
-          <div className="lp-logo-wrap">
-            <img src="/abidi-logo.png" alt="Groupe ABIDI" className="lp-logo" onError={e => e.target.style.display='none'} />
-          </div>
-          <h1 className="lp-brand-name">Groupe ABIDI</h1>
-          <p className="lp-brand-tagline">Tableau de bord trésorerie</p>
-          <div className="lp-brand-divider" />
-          <div className="lp-features">
-            <div className="lp-feature"><TrendingUp size={14}/><span>Suivi en temps réel</span></div>
-            <div className="lp-feature"><Landmark size={14}/><span>Brouillard de caisse</span></div>
-            <div className="lp-feature"><Scale size={14}/><span>Rapport caisses physiques</span></div>
-            <div className="lp-feature"><ShieldCheck size={14}/><span>Accès sécurisé par rôle</span></div>
-          </div>
-        </div>
-      </div>
-
-      {/* Right — login panel */}
-      <div className="lp-login-panel">
-        <section className="lp-card">
-          <button className="tres-back-btn lp-back" onClick={onBack}>
-            <ArrowLeft size={14}/> Portail
+      <div style={{ display: 'grid', placeItems: 'center', minHeight: '100vh' }}>
+        <section className="lp-card" style={{ textAlign: 'center' }}>
+          <ShieldCheck size={32} style={{ color: '#3f6f68', marginBottom: 12 }} />
+          <h2 className="lp-card-title">Session expirée</h2>
+          <p className="lp-card-sub">Veuillez vous reconnecter depuis le portail.</p>
+          <button className="tres-back-btn" onClick={onBack} style={{ marginTop: 16 }}>
+            <ArrowLeft size={14}/> Retour au portail
           </button>
-
-          <div className="lp-card-eyebrow">
-            <ShieldCheck size={15}/> Accès sécurisé
-          </div>
-          <h2 className="lp-card-title">Connexion</h2>
-          <p className="lp-card-sub">Choisissez votre profil d'accès</p>
-
-          <div className="lp-role-list">
-            <button className="lp-role-btn" onClick={() => demoLogin('analyst')} disabled={busy}>
-              <div className="lp-role-icon lp-role-icon-analyst">
-                <UserRound size={22}/>
-              </div>
-              <div className="lp-role-text">
-                <strong>Mon compte</strong>
-                <span>Import · Analyse · Saisie</span>
-              </div>
-              <ChevronRight size={16} className="lp-role-arrow"/>
-            </button>
-
-            <button className="lp-role-btn lp-role-btn-manager" onClick={() => demoLogin('manager')} disabled={busy}>
-              <div className="lp-role-icon lp-role-icon-manager">
-                <LayoutDashboard size={22}/>
-              </div>
-              <div className="lp-role-text">
-                <strong>Manager</strong>
-                <span>Consultation · Validation · Export</span>
-              </div>
-              <ChevronRight size={16} className="lp-role-arrow"/>
-            </button>
-          </div>
-
-          {busy && (
-            <div className="lp-loading">
-              <div className="lp-spinner"/> Connexion en cours…
-            </div>
-          )}
-
-          {error && <div className="form-error">{error}</div>}
-
-          <div className="lp-card-footer">
-            <span>Trésorerie ABIDI · Données locales</span>
-          </div>
         </section>
       </div>
     </main>

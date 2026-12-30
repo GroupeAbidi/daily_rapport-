@@ -68,10 +68,6 @@ import {
 } from './lib/report.js';
 
 const COLORS = ['#7a3024', '#c99715', '#3f6f68', '#8f766c', '#d8b75a', '#5f6a68'];
-const DEMO_ACCOUNTS = {
-  analyst: { email: 'analyste@abidi.demo', password: 'demo1234', full_name: 'Analyste ABIDI', role: 'ANALYST' },
-  manager: { email: 'manager@abidi.demo', password: 'demo1234', full_name: 'Manager ABIDI', role: 'MANAGER' },
-};
 
 const keepLatestReportPerDay = (items) => {
   const latest = new Map();
@@ -187,16 +183,6 @@ function Login({ busy, onLogin }) {
     }
   };
 
-  const demoLogin = async (kind) => {
-    setError('');
-    const account = DEMO_ACCOUNTS[kind];
-    try {
-      await onLogin(account.email, account.password, account);
-    } catch (err) {
-      setError(err.message || 'Connexion impossible.');
-    }
-  };
-
   return (
     <main className="login-page">
       <div className="lp-orb lp-orb-1" />
@@ -226,28 +212,12 @@ function Login({ busy, onLogin }) {
           <h2 className="lp-card-title">Connexion</h2>
           <p className="lp-card-sub">Production · Suivi Blé · Ventes · Encaissements clients</p>
 
-          {cloudEnabled ? (
-            <form onSubmit={submit} className="login-form">
-              <label>Email<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="vous@entreprise.dz" required /></label>
-              <label>Mot de passe<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" required /></label>
-              <button className="primary wide" disabled={busy}>{busy ? <><RefreshCw className="spin" size={17} /> Connexion…</> : 'Se connecter'}</button>
-            </form>
-          ) : (
-            <div className="lp-role-list">
-              <button className="lp-role-btn" onClick={() => demoLogin('analyst')} disabled={busy}>
-                <div className="lp-role-icon lp-role-icon-analyst"><UserRound size={22}/></div>
-                <div className="lp-role-text"><strong>Mon compte</strong><span>Analyste / import et publication</span></div>
-                <ChevronRight size={16} className="lp-role-arrow"/>
-              </button>
-              <button className="lp-role-btn lp-role-btn-manager" onClick={() => demoLogin('manager')} disabled={busy}>
-                <div className="lp-role-icon lp-role-icon-manager"><LayoutDashboard size={22}/></div>
-                <div className="lp-role-text"><strong>Manager</strong><span>Consultation uniquement</span></div>
-                <ChevronRight size={16} className="lp-role-arrow"/>
-              </button>
-            </div>
-          )}
+          <form onSubmit={submit} className="login-form">
+            <label>Email<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="vous@entreprise.dz" required /></label>
+            <label>Mot de passe<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" required /></label>
+            <button className="primary wide" disabled={busy}>{busy ? <><RefreshCw className="spin" size={17} /> Connexion…</> : 'Se connecter'}</button>
+          </form>
           {error && <div className="form-error">{error}</div>}
-          <div className="lp-card-footer">{cloudEnabled ? 'Mode Supabase activé' : 'Prototype v0.1 · données locales'}</div>
         </section>
       </div>
     </main>
