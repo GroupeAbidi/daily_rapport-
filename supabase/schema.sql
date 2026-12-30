@@ -115,14 +115,14 @@ drop policy if exists "treasury_insert" on public.treasury_reports;
 create policy "treasury_insert"
 on public.treasury_reports for insert
 to authenticated
-with check (true);
+with check (public.is_analyst());
 
 drop policy if exists "treasury_update" on public.treasury_reports;
 create policy "treasury_update"
 on public.treasury_reports for update
 to authenticated
-using (true)
-with check (true);
+using (public.is_analyst())
+with check (public.is_analyst());
 
 drop policy if exists "treasury_delete" on public.treasury_reports;
 create policy "treasury_delete"
@@ -160,14 +160,14 @@ drop policy if exists "magasin_insert" on public.magasin_reports;
 create policy "magasin_insert"
 on public.magasin_reports for insert
 to authenticated
-with check (true);
+with check (public.is_analyst());
 
 drop policy if exists "magasin_update" on public.magasin_reports;
 create policy "magasin_update"
 on public.magasin_reports for update
 to authenticated
-using (true)
-with check (true);
+using (public.is_analyst())
+with check (public.is_analyst());
 
 drop policy if exists "magasin_delete" on public.magasin_reports;
 create policy "magasin_delete"
